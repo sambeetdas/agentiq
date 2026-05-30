@@ -1,0 +1,62 @@
+<div class="layout">
+  <app-sidebar [activeSection]="activeSection()" (navChange)="onNavChange($event)" />
+
+  <div class="main">
+    <app-header [lastRefreshed]="lastRefreshed" (refreshClick)="refresh()" />
+
+    <div class="content" [class.content-full]="activeSection() === 'help'">
+      <!-- Greeting (hidden on help page) -->
+      <div class="greeting" *ngIf="activeSection() !== 'help'">
+        <h2>{{ greeting }}, {{ userName }}!</h2>
+        <p class="sub">AgentIQ — AI-powered platform for natural language data querying</p>
+      </div>
+
+      <!-- ── Dashboard section ── -->
+      <ng-container *ngIf="activeSection() === 'dashboard'">
+        <app-analytics />
+      </ng-container>
+
+      <!-- ── AI Features section ── -->
+      <ng-container *ngIf="activeSection() === 'features'">
+        <app-features />
+      </ng-container>
+
+      <!-- ── Config section (admin only) ── -->
+      <ng-container *ngIf="activeSection() === 'configurations'">
+        <app-configurations />
+      </ng-container>
+
+      <!-- ── Users section (admin only) ── -->
+      <ng-container *ngIf="activeSection() === 'users'">
+        <app-users />
+      </ng-container>
+
+      <!-- ── Help section ── -->
+      <ng-container *ngIf="activeSection() === 'help'">
+        <app-help />
+      </ng-container>
+
+      <!-- ── Settings section ── -->
+      <ng-container *ngIf="activeSection() === 'settings'">
+        <app-settings />
+      </ng-container>
+
+      <!-- ── Token Analyzer section (admin only) ── -->
+      <ng-container *ngIf="activeSection() === 'token-analyzer'">
+        <app-token-analyzer />
+      </ng-container>
+    </div>
+
+    <footer class="page-footer">
+      <a href="#">Privacy policy</a>
+      <a href="#">Terms of use</a>
+      <span class="powered-by">
+        Powered by
+        <span class="material-icons powered-icon">smart_toy</span> Google ADK
+        &nbsp;&middot;&nbsp;
+        <span class="material-icons powered-icon">extension</span> MCP
+      </span>
+      <span class="copy">Copyright 2026 AgentIQ. All rights reserved.</span>
+    </footer>
+  </div>
+</div>

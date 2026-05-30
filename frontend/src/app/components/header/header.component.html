@@ -1,0 +1,35 @@
+<header class="app-header">
+  <div class="brand">
+    <span class="app-title">AgentIQ</span>
+  </div>
+
+  <div class="right">
+    <div class="refresh-info">
+      <span class="material-icons">schedule</span>
+      Last refreshed on {{ lastRefreshed | date:'MMM d, y' }}
+    </div>
+
+    <button class="icon-btn" title="Refresh" (click)="refreshClick.emit()">
+      <span class="material-icons">refresh</span>
+    </button>
+
+    <button class="icon-btn" title="Notifications">
+      <span class="material-icons">notifications_none</span>
+    </button>
+
+    <div class="user-menu" (click)="showUserMenu = !showUserMenu" [class.open]="showUserMenu">
+      <div class="avatar">{{ initials }}</div>
+      <div class="user-info">
+        <span class="name">{{ user?.full_name ?? '' }}</span>
+        <span class="role">{{ user?.role ?? '' }}</span>
+      </div>
+      <span class="material-icons chevron">expand_more</span>
+
+      <div class="dropdown" *ngIf="showUserMenu">
+        <button class="drop-item" (click)="logout()">
+          <span class="material-icons">logout</span> Sign out
+        </button>
+      </div>
+    </div>
+  </div>
+</header>

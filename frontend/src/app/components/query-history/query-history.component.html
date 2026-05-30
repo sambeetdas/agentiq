@@ -1,0 +1,162 @@
+<div class="table-wrap">
+  <!-- Loading -->
+  <div class="loading-row" *ngIf="loading">
+    <span class="spinner-dark"></span> Loading…
+  </div>
+
+  <!-- Empty -->
+  <div class="empty-state" *ngIf="!loading && records.length === 0">
+    <span class="material-icons">history</span>
+    <p>No query history yet. Run a query to see results here.</p>
+  </div>
+
+  <!-- Table -->
+  <table *ngIf="!loading && records.length > 0">
+    <thead>
+      <tr>
+        <th>Query</th>
+        <th>Session</th>
+        <th>Date &amp; Time</th>
+        <th>Time (ms)</th>
+        <th>Tokens</th>
+        <th *ngIf="showCost">Est. Cost <span class="col-disclaimer" title="Estimated cost based on per-token rates in Settings. Actual costs may vary.">ⓘ</span></th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <ng-container *ngFor="let r of records">
+        <tr (click)="toggleExpand(r.id)" class="data-row" [class.expanded]="expandedId === r.id">
+          <td class="query-cell" [title]="r.query">{{ truncate(r.query) }}</td>
+          <td class="mono">{{ r.session_id.slice(0, 8) }}…</td>
+          <td>{{ formatDate(r.created_at) }}</td>
+          <td>{{ r.processing_time_ms ? (r.processing_time_ms | number:'1.0-0') : '—' }}</td>
+          <td class="token-cell">
+            <span *ngIf="r.total_tokens != null; else noTokens">{{ r.total_tokens | number }}</span>
+            <ng-template #noTokens><span class="text-muted">—</span></ng-template>
+          </td>
+          <td class="cost-cell" *ngIf="showCost">
+            <span class="cost-value" [class.cost-zero]="r.total_tokens == null">{{ estimateCost(r) }}</span>
+          </td>
+          <td>
+            <span class="badge" [class.badge-success]="r.status === 'success'" [class.badge-error]="r.status === 'error'">
+              <span class="material-icons">{{ r.status === 'success' ? 'check' : 'error' }}</span>
+              {{ r.status | titlecase }}
+            </span>
+          </td>
+          <td class="actions-cell" (click)="$event.stopPropagation()">
+            <button class="icon-btn" title="Re-run" (click)="rerun.emit(r.query)">
+              <span class="material-icons">replay</span>
+            </button>
+            <button class="icon-btn danger" title="Delete" (click)="requestDelete(r.id)">
+              <span class="material-icons">delete_outline</span>
+            </button>
+          </td>
+        </tr>
+
+        <!-- Expanded detail row -->
+        <tr *ngIf="expandedId === r.id" class="detail-row">
+          <td [attr.colspan]="showCost ? 8 : 7">
+            <div class="detail-content">
+
+              <!-- Execution flow timeline -->
+              <div class="detail-flow" *ngIf="parsedTools(r).length">
+                <p class="detail-label">Execution Flow</p>
+                <div class="flow-timeline">
+                  <div class="flow-step" *ngFor="let t of parsedTools(r)"
+                       [class.step-error]="t.status === 'error'">
+                    <div class="step-dot">
+                      <span class="material-icons">{{ t.status === 'error' ? 'error' : 'check_circle' }}</span>
+                    </div>
+                    <div class="step-body">
+                      <span class="step-tool">{{ t.tool_name }}</span>
+                      <span class="step-duration">{{ t.duration_ms | number:'1.0-0' }}ms</span>
+                    </div>
+                  </div>
+                  <div class="flow-step flow-final">
+                    <div class="step-dot final">
+                      <span class="material-icons">flag</span>
+                    </div>
+                    <div class="step-body">
+                      <span class="step-tool final-label">Response generated</span>
+                      <span class="step-duration" *ngIf="r.processing_time_ms">
+                        {{ (r.processing_time_ms / 1000).toFixed(2) }}s total
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Token consumption -->
+              <div class="detail-tokens">
+                <p class="detail-label">Token Consumption</p>
+                <ng-container *ngIf="r.total_tokens != null; else noTokenDetail">
+                  <div class="token-chips">
+                    <span class="token-chip chip-total">
+                      <span class="material-icons">toll</span>
+                      {{ r.total_tokens | number }} total
+                    </span>
+                    <span class="token-chip chip-prompt" *ngIf="r.prompt_tokens != null">
+                      {{ r.prompt_tokens | number }} prompt
+                    </span>
+                    <span class="token-chip chip-out" *ngIf="r.candidates_tokens != null">
+                      {{ r.candidates_tokens | number }} response
+                    </span>
+                    <span class="token-chip chip-cost" *ngIf="showCost">
+                      <span class="material-icons">attach_money</span>
+                      {{ estimateCost(r) }} est.
+                    </span>
+                  </div>
+                </ng-container>
+                <ng-template #noTokenDetail>
+                  <span class="text-muted no-token-note">Token data not available for this record (captured before tracking was enabled).</span>
+                </ng-template>
+                <p class="cost-disclaimer" *ngIf="showCost">
+                  <span class="material-icons disc-icon">info_outline</span>
+                  Token counts are sourced from the LLM gateway where available, otherwise estimated
+                  from query and response text (cl100k_base encoding). Est. Cost uses per-token rates
+                  from <strong>Settings → Token Cost Estimation</strong>. Actual charges may vary.
+                </p>
+              </div>
+
+              <!-- Response -->
+              <div class="detail-response" *ngIf="r.response">
+                <p class="detail-label">Response</p>
+                <p class="detail-text">{{ r.response }}</p>
+              </div>
+
+            </div>
+          </td>
+        </tr>
+      </ng-container>
+    </tbody>
+  </table>
+
+  <!-- Delete confirmation modal -->
+  <div class="modal-backdrop" *ngIf="confirmingDeleteId !== null" (click)="cancelDelete()">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-icon">
+        <span class="material-icons">delete_forever</span>
+      </div>
+      <h3 class="modal-title">Delete Record</h3>
+      <p class="modal-body">Are you sure you want to delete this query record? This action cannot be undone.</p>
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="cancelDelete()">Cancel</button>
+        <button class="btn-delete" (click)="confirmDelete(confirmingDeleteId!)">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination" *ngIf="totalPages > 1">
+    <button class="page-btn" (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1">
+      ← Prev
+    </button>
+    <button *ngFor="let p of pages" class="page-btn" [class.active]="p === currentPage" (click)="goToPage(p)">
+      {{ p }}
+    </button>
+    <button class="page-btn" (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages">
+      Next →
+    </button>
+  </div>
+</div>

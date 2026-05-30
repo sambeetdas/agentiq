@@ -1,0 +1,566 @@
+<div class="help-page">
+
+  <!-- ── Left nav ── -->
+  <aside class="help-nav">
+    <div class="help-nav-header">
+      <span class="material-icons">help_outline</span>
+      <span>Help Center</span>
+    </div>
+    <button *ngFor="let s of sections"
+            class="help-nav-item"
+            [class.active]="activeSection() === s.id"
+            (click)="setSection(s.id)">
+      <span class="material-icons">{{ s.icon }}</span>
+      <span>{{ s.label }}</span>
+    </button>
+  </aside>
+
+  <!-- ── Content ── -->
+  <div class="help-content">
+
+    <!-- ═══════════════ ABOUT ═══════════════ -->
+    <ng-container *ngIf="activeSection() === 'about'">
+      <div class="help-section">
+        <div class="section-hero">
+          <div class="hero-icon"><span class="material-icons">smart_toy</span></div>
+          <div>
+            <h2>AgentIQ</h2>
+            <p class="hero-sub">AI-powered platform for natural language querying across your data sources</p>
+          </div>
+        </div>
+
+        <div class="card-grid">
+          <div class="info-card">
+            <span class="material-icons card-icon blue">chat</span>
+            <h4>Natural Language Queries</h4>
+            <p>Ask questions in plain English about employee records, benefits, claims, and payroll. No SQL required.</p>
+          </div>
+          <div class="info-card">
+            <span class="material-icons card-icon red">extension</span>
+            <h4>MCP-Powered Tools</h4>
+            <p>Agents connect to domain-specific MCP servers that wrap your existing APIs, keeping data where it lives.</p>
+          </div>
+          <div class="info-card">
+            <span class="material-icons card-icon green">account_tree</span>
+            <h4>Multi-Agent Workflows</h4>
+            <p>Complex tasks are handled by orchestrated networks of specialist agents working in parallel.</p>
+          </div>
+          <div class="info-card">
+            <span class="material-icons card-icon orange">api</span>
+            <h4>External API</h4>
+            <p>Integrate AgentIQ into your own tools via a REST API using long-lived bearer tokens.</p>
+          </div>
+        </div>
+
+        <div class="help-callout">
+          <span class="material-icons">lock</span>
+          <div>
+            <strong>Powered by Google ADK &amp; MCP</strong>
+            <p>AgentIQ runs on the Google Agent Development Kit (ADK) with the Model Context Protocol (MCP) for tool integration and a local Ollama model for all LLM calls.</p>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ═══════════════ ROLES ═══════════════ -->
+    <ng-container *ngIf="activeSection() === 'roles'">
+      <div class="help-section">
+        <h2>User Roles &amp; Access</h2>
+        <p class="section-sub">AgentIQ has two roles. Each role determines which pages and actions a user can access.</p>
+
+        <div class="role-cards">
+          <!-- Administrator -->
+          <div class="role-card admin">
+            <div class="role-card-header">
+              <span class="material-icons">admin_panel_settings</span>
+              <div>
+                <h3>Administrator</h3>
+                <span class="role-badge admin-badge">Admin</span>
+              </div>
+            </div>
+            <p class="role-desc">Full platform control. Administrators configure the AI infrastructure and manage all users.</p>
+            <ul class="access-list">
+              <li><span class="material-icons check">check_circle</span> Access all AI Features and run queries</li>
+              <li><span class="material-icons check">check_circle</span> View query history and analytics</li>
+              <li><span class="material-icons check">check_circle</span> Manage MCP Servers (create, edit, delete, upload code)</li>
+              <li><span class="material-icons check">check_circle</span> Manage Agents (prompts, MCP server bindings)</li>
+              <li><span class="material-icons check">check_circle</span> Manage Workflows (create multi-agent topologies)</li>
+              <li><span class="material-icons check">check_circle</span> Manage AI Features (create, configure, delete)</li>
+              <li><span class="material-icons check">check_circle</span> Manage Users (create, update, delete accounts)</li>
+              <li><span class="material-icons check">check_circle</span> Generate &amp; revoke long-lived API tokens</li>
+              <li><span class="material-icons check">check_circle</span> View platform-wide analytics</li>
+              <li><span class="material-icons check">check_circle</span> Import Swagger/OpenAPI specs to create MCP servers</li>
+            </ul>
+            <div class="role-cred">
+              <span class="material-icons">key</span>
+              Default: <code>admin&#64;gmail.com</code> / <code>Admin&#64;123</code>
+            </div>
+          </div>
+
+          <!-- Regular User / Consultant -->
+          <div class="role-card user">
+            <div class="role-card-header">
+              <span class="material-icons">person</span>
+              <div>
+                <h3>Consultant / User</h3>
+                <span class="role-badge user-badge">User</span>
+              </div>
+            </div>
+            <p class="role-desc">Standard access for day-to-day AI-powered data queries. Cannot modify platform configuration.</p>
+            <ul class="access-list">
+              <li><span class="material-icons check">check_circle</span> Access all active AI Features and run queries</li>
+              <li><span class="material-icons check">check_circle</span> View own query history</li>
+              <li><span class="material-icons check">check_circle</span> Manage own sessions (start new sessions, continue conversations)</li>
+              <li><span class="material-icons check">check_circle</span> Generate &amp; revoke own API tokens</li>
+              <li><span class="material-icons check">check_circle</span> View AI Feature details</li>
+              <li><span class="material-icons block">block</span> Cannot access Configurations (MCP, Agents, Workflows)</li>
+              <li><span class="material-icons block">block</span> Cannot manage other users</li>
+              <li><span class="material-icons block">block</span> Cannot view platform-wide analytics</li>
+            </ul>
+            <div class="role-cred">
+              <span class="material-icons">key</span>
+              Default: <code>sambeet&#64;live.com</code> / <code>Consultant&#64;123</code>
+            </div>
+          </div>
+        </div>
+
+        <div class="help-callout warn">
+          <span class="material-icons">warning</span>
+          <div>
+            <strong>Admin-only sidebar items</strong>
+            <p>The <strong>Configurations</strong> and <strong>Users</strong> items in the sidebar are only visible to Administrators. Regular users see only Dashboard and AI Features.</p>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ═══════════════ NAVIGATION ═══════════════ -->
+    <ng-container *ngIf="activeSection() === 'navigation'">
+      <div class="help-section">
+        <h2>Navigation</h2>
+        <p class="section-sub">AgentIQ has a collapsible icon sidebar on the left. Click any item to switch sections.</p>
+
+        <div class="nav-guide">
+          <div class="nav-item-row">
+            <div class="nav-icon-box"><span class="material-icons">dashboard</span></div>
+            <div>
+              <h4>Dashboard</h4>
+              <p>Platform analytics — total queries, success rate, average response time, top tools, and per-day usage charts. Available to all users.</p>
+            </div>
+          </div>
+          <div class="nav-item-row">
+            <div class="nav-icon-box"><span class="material-icons">auto_awesome</span></div>
+            <div>
+              <h4>AI Features</h4>
+              <p>The main workspace. Select a feature from the left panel to open it, then switch between the <strong>Query</strong>, <strong>History</strong>, and <strong>API Access</strong> tabs. Available to all users.</p>
+            </div>
+          </div>
+          <div class="nav-item-row admin-only">
+            <div class="nav-icon-box admin"><span class="material-icons">extension</span></div>
+            <div>
+              <h4>Configurations <span class="admin-tag">Admin only</span></h4>
+              <p>Three sub-tabs: <strong>MCP Servers</strong> (tool servers), <strong>Agents</strong> (AI personas with prompts), and <strong>Workflows</strong> (multi-agent topologies). All configuration lives here.</p>
+            </div>
+          </div>
+          <div class="nav-item-row admin-only">
+            <div class="nav-icon-box admin"><span class="material-icons">group</span></div>
+            <div>
+              <h4>Users <span class="admin-tag">Admin only</span></h4>
+              <p>Create, edit, and delete platform user accounts. Assign roles (Administrator or User). Set passwords on behalf of users.</p>
+            </div>
+          </div>
+          <div class="nav-item-row">
+            <div class="nav-icon-box help"><span class="material-icons">help_outline</span></div>
+            <div>
+              <h4>Help</h4>
+              <p>This page. Comprehensive documentation covering all platform concepts, roles, workflows, and API reference.</p>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="subsection-title">AI Features Workspace Tabs</h3>
+        <div class="tab-guide">
+          <div class="tab-row">
+            <span class="tab-chip"><span class="material-icons">chat</span> Query</span>
+            <p>Submit natural language queries to the selected feature. Responses include the agent's answer, tools executed, and processing time. Each session maintains conversation context.</p>
+          </div>
+          <div class="tab-row">
+            <span class="tab-chip"><span class="material-icons">history</span> History</span>
+            <p>Paginated table of all past queries for this feature. Expand any row to see full details — query text, response, tools used, timing. Supports search and date/status filters.</p>
+          </div>
+          <div class="tab-row">
+            <span class="tab-chip"><span class="material-icons">api</span> API Access</span>
+            <p>Generate a long-lived bearer token and see ready-to-use curl/code examples for calling this feature from external systems. Token is shown once — store it securely.</p>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ═══════════════ CONCEPTS ═══════════════ -->
+    <ng-container *ngIf="activeSection() === 'concepts'">
+      <div class="help-section">
+        <h2>Key Concepts &amp; Glossary</h2>
+        <p class="section-sub">Core terminology used throughout the platform.</p>
+
+        <div class="glossary">
+
+          <div class="glossary-item">
+            <div class="glossary-term">
+              <span class="material-icons">auto_awesome</span>
+              <h4>AI Feature</h4>
+            </div>
+            <p>The top-level entry point for a user. Each feature has a name, icon, description, and is powered by either a single <strong>Agent</strong> or a <strong>Workflow</strong>. Users pick a feature and submit queries — the feature routes the request to the correct AI back-end.</p>
+            <div class="glossary-tag">Example: "Employee Query", "Claims Summary"</div>
+          </div>
+
+          <div class="glossary-item">
+            <div class="glossary-term">
+              <span class="material-icons">smart_toy</span>
+              <h4>Agent</h4>
+            </div>
+            <p>An AI persona with a system prompt that defines its role, knowledge, and behavior. Each agent is bound to one or more <strong>MCP Servers</strong> which give it access to real data through tools. Agents are created and configured in <strong>Configurations → Agents</strong>.</p>
+            <div class="glossary-tag">Roles: Standalone · Orchestrator · Specialist</div>
+          </div>
+
+          <div class="glossary-item">
+            <div class="glossary-term">
+              <span class="material-icons">account_tree</span>
+              <h4>Workflow</h4>
+            </div>
+            <p>A composition of agents for multi-domain tasks. A workflow has one <strong>Orchestrator Agent</strong> that decomposes the user request and coordinates one or more <strong>Specialist Agents</strong> that handle specific domains (e.g. HR, Claims). Results are synthesised back by the orchestrator.</p>
+          </div>
+
+          <div class="glossary-item">
+            <div class="glossary-term">
+              <span class="material-icons">extension</span>
+              <h4>MCP Server</h4>
+            </div>
+            <p>A <strong>Model Context Protocol</strong> server that exposes domain-specific tools to agents. Each MCP server is a Python file in <code>mcp_servers/</code> containing FastMCP tools that call your real APIs. Servers are auto-discovered on backend startup.</p>
+            <div class="glossary-tag">Tech: FastMCP · httpx · Python</div>
+          </div>
+
+          <div class="glossary-item">
+            <div class="glossary-term">
+              <span class="material-icons">forum</span>
+              <h4>Session</h4>
+            </div>
+            <p>A conversation context identified by a UUID. Passing the same <code>session_id</code> across multiple queries gives the agent memory of previous turns. Start a new session with the <strong>New Session</strong> button to reset context.</p>
+          </div>
+
+          <div class="glossary-item">
+            <div class="glossary-term">
+              <span class="material-icons">tag</span>
+              <h4>Feature Code</h4>
+            </div>
+            <p>A unique machine-readable identifier for an AI Feature (e.g. <code>hr_query</code>). Used in external API calls to route requests to the correct feature. Only lowercase letters, digits, and underscores. System features have pre-assigned codes.</p>
+          </div>
+
+          <div class="glossary-item">
+            <div class="glossary-term">
+              <span class="material-icons">lock</span>
+              <h4>System Entity</h4>
+            </div>
+            <p>Platform-critical agents, features, or MCP servers that cannot be deleted. Identified by a <strong>lock icon</strong> and a "System" badge throughout the UI. Examples: <code>query_agent</code>, <code>swagger_converter</code>, the <strong>Query</strong> feature, and the <strong>Swagger to MCP</strong> feature.</p>
+          </div>
+
+          <div class="glossary-item">
+            <div class="glossary-term">
+              <span class="material-icons">edit_note</span>
+              <h4>Prompt Section</h4>
+            </div>
+            <p>A named block within an agent's system prompt (e.g. <em>Role</em>, <em>Instructions</em>, <em>Constraints</em>). Admins can add, edit, or remove sections in <strong>Configurations → Agents</strong>. Locked sections cannot be deleted.</p>
+          </div>
+
+          <div class="glossary-item">
+            <div class="glossary-term">
+              <span class="material-icons">key</span>
+              <h4>API Token</h4>
+            </div>
+            <p>A long-lived bearer token that allows external systems to call AgentIQ without a user login. Generated per-user in the <strong>AI Features → API Access</strong> tab. The full token value is shown <strong>once only</strong> at generation time — store it securely.</p>
+          </div>
+
+          <div class="glossary-item">
+            <div class="glossary-term">
+              <span class="material-icons">swap_horiz</span>
+              <h4>Swagger to MCP Pipeline</h4>
+            </div>
+            <p>A two-phase automated tool that converts an OpenAPI/Swagger specification into a working MCP server. Phase 1 uses deterministic code generation; Phase 2 enhances it with an LLM. Accessible via <strong>Configurations → MCP Servers → Add Server</strong>.</p>
+          </div>
+
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ═══════════════ WORKFLOWS ═══════════════ -->
+    <ng-container *ngIf="activeSection() === 'workflows'">
+      <div class="help-section">
+        <h2>Workflows</h2>
+        <p class="section-sub">Workflows combine agents to handle queries that span multiple domains.</p>
+
+        <h3 class="subsection-title">Workflow Types</h3>
+
+        <div class="workflow-type-cards">
+          <div class="workflow-type-card">
+            <div class="wf-type-header">
+              <span class="material-icons">smart_toy</span>
+              <h4>Single-Agent Workflow</h4>
+            </div>
+            <p>One agent handles the full request end-to-end. Use when the query domain is well-contained. The agent can still call multiple MCP tools to answer the question.</p>
+            <div class="wf-diagram single">
+              <div class="wf-node user-node"><span class="material-icons">person</span> User</div>
+              <span class="material-icons arrow">arrow_forward</span>
+              <div class="wf-node agent-node"><span class="material-icons">smart_toy</span> Agent</div>
+              <span class="material-icons arrow">arrow_forward</span>
+              <div class="wf-node result-node"><span class="material-icons">chat</span> Response</div>
+            </div>
+          </div>
+
+          <div class="workflow-type-card">
+            <div class="wf-type-header">
+              <span class="material-icons">account_tree</span>
+              <h4>Multi-Agent Workflow</h4>
+            </div>
+            <p>An <strong>Orchestrator</strong> agent receives the user query, breaks it down, dispatches sub-tasks to <strong>Specialist</strong> agents, then synthesises all results into a final answer.</p>
+            <div class="wf-diagram multi">
+              <div class="wf-node user-node"><span class="material-icons">person</span> User</div>
+              <span class="material-icons arrow">arrow_forward</span>
+              <div class="wf-node orch-node"><span class="material-icons">supervisor_account</span> Orchestrator</div>
+              <div class="wf-specialists">
+                <div class="wf-node spec-node"><span class="material-icons">smart_toy</span> Specialist A</div>
+                <div class="wf-node spec-node"><span class="material-icons">smart_toy</span> Specialist B</div>
+                <div class="wf-node spec-node"><span class="material-icons">smart_toy</span> Specialist N</div>
+              </div>
+              <span class="material-icons arrow">arrow_forward</span>
+              <div class="wf-node result-node"><span class="material-icons">chat</span> Response</div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="subsection-title">Agent Roles</h3>
+        <div class="role-pills-grid">
+          <div class="role-pill-card">
+            <span class="role-pill standalone">Standalone</span>
+            <p>Works alone in a single-agent feature or workflow. No sub-agents. Suitable for focused, single-domain queries.</p>
+          </div>
+          <div class="role-pill-card">
+            <span class="role-pill orchestrator">Orchestrator</span>
+            <p>The "manager" in a multi-agent workflow. Receives the user query, plans how to split it, delegates to Specialists, and synthesises results.</p>
+          </div>
+          <div class="role-pill-card">
+            <span class="role-pill specialist">Specialist</span>
+            <p>Handles a specific domain on behalf of the Orchestrator. Typically bound to a single MCP server (e.g. employee data, claims data).</p>
+          </div>
+        </div>
+
+        <h3 class="subsection-title">How to Create a Workflow</h3>
+        <ol class="steps-list">
+          <li><strong>Build your MCP servers</strong> — each one wraps an API domain (Configurations → MCP Servers).</li>
+          <li><strong>Create specialist agents</strong> — one per domain, each bound to its MCP server (Configurations → Agents).</li>
+          <li><strong>Create an orchestrator agent</strong> — give it a coordination-focused prompt; no MCP servers needed.</li>
+          <li><strong>Create the workflow</strong> — set type to <em>Multi-agent</em>, pick the orchestrator, add the specialists (Configurations → Workflows).</li>
+          <li><strong>Create or update an AI Feature</strong> — set <em>Powered by</em> to <em>Workflow</em> and select your new workflow (AI Features).</li>
+        </ol>
+      </div>
+    </ng-container>
+
+    <!-- ═══════════════ FEATURES ═══════════════ -->
+    <ng-container *ngIf="activeSection() === 'features'">
+      <div class="help-section">
+        <h2>AI Features</h2>
+        <p class="section-sub">AI Features are the user-facing entry points for querying. Each feature routes to an Agent or Workflow.</p>
+
+        <h3 class="subsection-title">System Features</h3>
+        <div class="sys-feature-table">
+          <div class="sft-header">
+            <span>Feature</span><span>Code</span><span>Powered by</span><span>Purpose</span>
+          </div>
+          <div class="sft-row">
+            <div class="sft-name"><span class="material-icons" style="color:#1B4F8A">chat</span> Query</div>
+            <div><code>—</code></div>
+            <div>Agent: <code>query_agent</code></div>
+            <div>Default natural language query tab on Dashboard</div>
+          </div>
+          <div class="sft-row">
+            <div class="sft-name"><span class="material-icons" style="color:#CC2131">swap_horiz</span> Swagger to MCP</div>
+            <div><code>swagger_to_mcp</code></div>
+            <div>Agent: <code>swagger_converter</code></div>
+            <div>Converts an OpenAPI spec to an MCP server via LLM</div>
+          </div>
+        </div>
+
+        <h3 class="subsection-title">Feature Properties</h3>
+        <div class="prop-table">
+          <div class="prop-row"><span class="prop-name">Name</span><span>Display name shown in the feature list sidebar</span></div>
+          <div class="prop-row"><span class="prop-name">Feature Code</span><span>Unique slug for the External API. Lowercase, underscores only.</span></div>
+          <div class="prop-row"><span class="prop-name">Icon / Color</span><span>Material icon name + accent color for the feature card</span></div>
+          <div class="prop-row"><span class="prop-name">Powered by</span><span><em>Agent</em> (single agent) or <em>Workflow</em> (multi-agent topology)</span></div>
+          <div class="prop-row"><span class="prop-name">Is Active</span><span>Inactive features are hidden from regular users</span></div>
+          <div class="prop-row"><span class="prop-name">Sort Order</span><span>Controls the display order in the feature sidebar</span></div>
+        </div>
+
+        <div class="help-callout">
+          <span class="material-icons">lock</span>
+          <div>
+            <strong>System features cannot be deleted</strong>
+            <p>The <strong>Query</strong> and <strong>Swagger to MCP</strong> features are platform-critical and are locked. They can be edited (name, description, icon) but not removed.</p>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ═══════════════ MCP ═══════════════ -->
+    <ng-container *ngIf="activeSection() === 'mcp'">
+      <div class="help-section">
+        <h2>MCP Servers</h2>
+        <p class="section-sub">Model Context Protocol servers expose domain-specific tools to agents. Think of them as typed API wrappers.</p>
+
+        <h3 class="subsection-title">How MCP Servers Work</h3>
+        <div class="help-callout">
+          <span class="material-icons">info</span>
+          <div>
+            <strong>Auto-discovery</strong>
+            <p>Any folder under <code>mcp_servers/</code> containing a <code>server.py</code> file is automatically picked up when the backend starts. Restart the backend after adding or changing a server.</p>
+          </div>
+        </div>
+
+        <div class="prop-table">
+          <div class="prop-row"><span class="prop-name">Display Name</span><span>Human-readable name shown in the Configurations UI</span></div>
+          <div class="prop-row"><span class="prop-name">Description</span><span>What data domain this server covers</span></div>
+          <div class="prop-row"><span class="prop-name">Tools</span><span>Functions decorated with <code>&#64;mcp.tool()</code> in the Python file</span></div>
+          <div class="prop-row"><span class="prop-name">HTTP Method</span><span>Detected automatically from the <code>httpx</code> call inside each tool function</span></div>
+        </div>
+
+        <h3 class="subsection-title">Swagger to MCP — Two-Phase Pipeline</h3>
+        <ol class="steps-list">
+          <li><strong>Input</strong> — Paste a Swagger/OpenAPI JSON URL or raw spec. Choose the auth type (Bearer, API Key, Basic, None).</li>
+          <li><strong>Phase 1 — Deterministic engineering</strong> — The backend parses the spec and generates a Python MCP file with one tool per endpoint, including correct HTTP method and argument mapping.</li>
+          <li><strong>Phase 2 — LLM enhancement</strong> — The <code>swagger_converter</code> agent reviews the generated code and improves docstrings, parameter descriptions, and type hints.</li>
+          <li><strong>Preview &amp; confirm</strong> — Review the generated code in the editor. Edit if needed, then save to create the server.</li>
+          <li><strong>Restart notice</strong> — After saving, a banner reminds you to restart the backend so the new server is discovered.</li>
+        </ol>
+
+        <h3 class="subsection-title">Built-in Servers</h3>
+        <div class="sys-feature-table">
+          <div class="sft-header"><span>Server</span><span>Domain</span><span>Key Tools</span></div>
+          <div class="sft-row">
+            <div class="sft-name"><span class="material-icons" style="color:#1B4F8A">people</span> employee_services</div>
+            <div>HR &amp; Benefits</div>
+            <div>Employee lookup, benefits summary, payroll info</div>
+          </div>
+          <div class="sft-row">
+            <div class="sft-name"><span class="material-icons" style="color:#CC2131">health_and_safety</span> claims_management</div>
+            <div>Claims &amp; Policy</div>
+            <div>Claims search, policy details, claims status</div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ═══════════════ API ═══════════════ -->
+    <ng-container *ngIf="activeSection() === 'api'">
+      <div class="help-section">
+        <h2>External API</h2>
+        <p class="section-sub">Integrate AgentIQ into any system using the REST External API and long-lived bearer tokens.</p>
+
+        <h3 class="subsection-title">Authentication</h3>
+        <div class="prop-table">
+          <div class="prop-row"><span class="prop-name">Token type</span><span>Long-lived Bearer token (JWT with extended expiry)</span></div>
+          <div class="prop-row"><span class="prop-name">How to generate</span><span>AI Features → select a feature → API Access tab → Generate Token</span></div>
+          <div class="prop-row"><span class="prop-name">Token visibility</span><span>Full value shown once only at generation time</span></div>
+          <div class="prop-row"><span class="prop-name">Revocation</span><span>API Access tab → revoke individual tokens any time</span></div>
+        </div>
+
+        <h3 class="subsection-title">Endpoint</h3>
+        <div class="code-block">
+          <code>POST /api/external/invoke</code>
+        </div>
+
+        <h3 class="subsection-title">Request Headers</h3>
+        <div class="code-block">
+          <pre>Authorization: Bearer &lt;YOUR_API_TOKEN&gt;
+Content-Type: application/json</pre>
+        </div>
+
+        <h3 class="subsection-title">Request Body Fields</h3>
+        <div class="prop-table">
+          <div class="prop-row"><span class="prop-name req">feature_code <span class="req-badge">required</span></span><span>The feature's unique code (e.g. <code>hr_query</code>)</span></div>
+          <div class="prop-row"><span class="prop-name req">user_input <span class="req-badge">required</span></span><span>The natural language query string</span></div>
+          <div class="prop-row"><span class="prop-name">session_id</span><span>Optional. Reuse a session UUID for multi-turn conversation context</span></div>
+          <div class="prop-row"><span class="prop-name">user_id</span><span>Optional. Caller-provided identifier logged for auditing</span></div>
+        </div>
+
+        <h3 class="subsection-title">Example cURL</h3>
+        <div class="code-block">
+          <pre>curl -X POST https://your-host/api/external/invoke \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '&#123;"feature_code":"hr_query","user_input":"Show benefits for employee E001"&#125;'</pre>
+        </div>
+
+        <div class="help-callout">
+          <span class="material-icons">info</span>
+          <div>
+            <strong>Same-session multi-turn</strong>
+            <p>Save the <code>session_id</code> from the first response and include it in subsequent requests to maintain conversation context across API calls.</p>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ═══════════════ FAQ ═══════════════ -->
+    <ng-container *ngIf="activeSection() === 'faq'">
+      <div class="help-section">
+        <h2>Frequently Asked Questions</h2>
+        <p class="section-sub">Common questions and quick answers.</p>
+
+        <div class="faq-list">
+          <div class="faq-item">
+            <h4><span class="material-icons">help</span> My new MCP server isn't showing up. What do I do?</h4>
+            <p>MCP servers are discovered at backend startup. After adding or modifying a server file, restart the backend (<code>python -m uvicorn backend.main:app --reload --port 8000</code>). A yellow banner in the Configurations page also reminds you when a restart is needed.</p>
+          </div>
+
+          <div class="faq-item">
+            <h4><span class="material-icons">help</span> I can't see Configurations or Users in the sidebar.</h4>
+            <p>Those sections are <strong>Administrator-only</strong>. Log in with an Administrator account to access them. Regular users (Consultants) only see Dashboard and AI Features.</p>
+          </div>
+
+          <div class="faq-item">
+            <h4><span class="material-icons">help</span> How do I keep context across multiple queries?</h4>
+            <p>Pass the same <code>session_id</code> returned from the first response in all subsequent queries. In the UI, the session stays active until you click <strong>New Session</strong>. Via the External API, store and re-send the <code>session_id</code> field.</p>
+          </div>
+
+          <div class="faq-item">
+            <h4><span class="material-icons">help</span> I generated an API token but didn't copy it. Can I see it again?</h4>
+            <p>No. For security, the full token value is shown <strong>only once</strong> at generation time. If you lose it, go to API Access and generate a new token (this invalidates the old one).</p>
+          </div>
+
+          <div class="faq-item">
+            <h4><span class="material-icons">help</span> Can I delete a System entity (e.g. the Query feature)?</h4>
+            <p>No. Entities marked with a <strong>lock icon</strong> and "System" badge are platform-critical and cannot be deleted. They can usually be edited (name, description, icon, prompt sections) but not removed via the UI or API.</p>
+          </div>
+
+          <div class="faq-item">
+            <h4><span class="material-icons">help</span> What is the difference between an Agent and a Workflow?</h4>
+            <p>An <strong>Agent</strong> is a single AI with a prompt and tool access. A <strong>Workflow</strong> is a composition of multiple agents — one Orchestrator that coordinates one or more Specialists. Use a Workflow when a query spans multiple data domains that benefit from parallel specialised processing.</p>
+          </div>
+
+          <div class="faq-item">
+            <h4><span class="material-icons">help</span> How does the Swagger to MCP tool work?</h4>
+            <p>It uses a two-phase pipeline: first a deterministic parser generates a Python MCP file from the OpenAPI spec; then the <code>swagger_converter</code> LLM agent refines docstrings and descriptions. You can review and edit the code before saving. After saving, restart the backend to load the new server.</p>
+          </div>
+
+          <div class="faq-item">
+            <h4><span class="material-icons">help</span> Can I use AgentIQ from outside the browser?</h4>
+            <p>Yes. Use the <strong>External API</strong> (<code>POST /api/external/invoke</code>) with a long-lived bearer token. Generate your token from any feature's <strong>API Access</strong> tab, then call the endpoint from any HTTP client, including curl, Python, or Node.js.</p>
+          </div>
+
+          <div class="faq-item">
+            <h4><span class="material-icons">help</span> Where is query history stored?</h4>
+            <p>All queries are persisted in an SQLite database (<code>agentiq.db</code>) on the server. History is accessible via the <strong>History</strong> tab in any feature, or programmatically via <code>GET /api/history</code>.</p>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+  </div>
+</div>

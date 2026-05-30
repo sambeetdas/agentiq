@@ -1,0 +1,260 @@
+<div class="settings-page">
+
+  <!-- Saved banner -->
+  <div class="save-banner" *ngIf="saved()">
+    <span class="material-icons">check_circle</span>
+    Settings saved successfully.
+  </div>
+
+  <!-- ── Cost Estimation ─────────────────────────────────────────────────── -->
+  <div class="settings-card">
+    <div class="card-header">
+      <span class="material-icons card-icon" style="color:#6D28D9">toll</span>
+      <div>
+        <h3 class="card-title">Token Cost Estimation</h3>
+        <p class="card-sub">Configure the per-token pricing used to estimate query costs across the dashboard and query history.</p>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="field-grid">
+
+        <div class="form-field">
+          <label class="field-label">
+            Input token cost
+            <span class="field-unit">$ per 1,000 tokens</span>
+          </label>
+          <div class="input-with-prefix">
+            <span class="input-prefix">$</span>
+            <input type="number" [(ngModel)]="draft.inputCostPer1kTokens"
+                   min="0" step="0.0001" class="num-input"
+                   placeholder="0.0020" />
+          </div>
+          <p class="field-hint">Cost charged per 1,000 prompt / input tokens.</p>
+        </div>
+
+        <div class="form-field">
+          <label class="field-label">
+            Output token cost
+            <span class="field-unit">$ per 1,000 tokens</span>
+          </label>
+          <div class="input-with-prefix">
+            <span class="input-prefix">$</span>
+            <input type="number" [(ngModel)]="draft.outputCostPer1kTokens"
+                   min="0" step="0.0001" class="num-input"
+                   placeholder="0.0060" />
+          </div>
+          <p class="field-hint">Cost charged per 1,000 response / output tokens.</p>
+        </div>
+
+      </div>
+
+      <!-- Live preview -->
+      <div class="cost-preview">
+        <span class="material-icons preview-icon">calculate</span>
+        <span class="preview-label">Example:</span>
+        <span class="preview-text">
+          1,000 input tokens + 500 output tokens ≈
+          <strong>{{ costPreview() }}</strong>
+        </span>
+      </div>
+
+      <div class="form-toggle-row">
+        <label class="toggle-label">
+          <span class="toggle-text">
+            <span class="material-icons toggle-icon">visibility</span>
+            Show cost estimates in dashboard &amp; query history
+          </span>
+          <label class="switch">
+            <input type="checkbox" [(ngModel)]="draft.showTokenCost" />
+            <span class="slider"></span>
+          </label>
+        </label>
+        <p class="field-hint toggle-hint">
+          When enabled, an estimated USD cost is displayed alongside token counts.
+          Actual costs may differ — see your LLM provider for exact billing.
+        </p>
+      </div>
+
+      <!-- ── Cost Alert Threshold ── -->
+      <div class="alert-threshold-section">
+        <div class="section-divider">
+          <span class="material-icons">notifications_active</span>
+          <span>Cost Alert Threshold</span>
+        </div>
+        <p class="section-sub">
+          Highlight cost cells in <strong style="color:#CC2131">red</strong> in the Token Analyzer when
+          estimated cost exceeds a threshold. Choose a detection mode below.
+        </p>
+
+        <div class="alert-mode-cards">
+
+          <div class="alert-mode-card" [class.selected]="draft.costAlertMode === 'disabled'"
+               (click)="draft.costAlertMode = 'disabled'">
+            <div class="mode-card-header">
+              <span class="material-icons mode-icon">notifications_off</span>
+              <span class="mode-name">Disabled</span>
+            </div>
+            <p class="mode-desc">No cost alerts — all cost values display normally.</p>
+          </div>
+
+          <div class="alert-mode-card" [class.selected]="draft.costAlertMode === 'absolute'"
+               (click)="draft.costAlertMode = 'absolute'">
+            <div class="mode-card-header">
+              <span class="material-icons mode-icon">attach_money</span>
+              <span class="mode-name">Absolute ($)</span>
+            </div>
+            <p class="mode-desc">Flag queries costing more than a fixed dollar value. Simple and predictable — the same cutoff applies regardless of data trends.</p>
+            <code class="mode-example">cost &gt; $0.05 → red</code>
+          </div>
+
+          <div class="alert-mode-card" [class.selected]="draft.costAlertMode === 'pct_above_avg'"
+               (click)="draft.costAlertMode = 'pct_above_avg'">
+            <div class="mode-card-header">
+              <span class="material-icons mode-icon">trending_up</span>
+              <span class="mode-name">% above average</span>
+            </div>
+            <p class="mode-desc">Flag queries costing more than X% of the dataset average. E.g. 150% means "alert if cost &gt; 1.5 × average". Adapts automatically as data accumulates.</p>
+            <code class="mode-example">avg=$0.02 · 150% → alert above $0.03</code>
+          </div>
+
+          <div class="alert-mode-card" [class.selected]="draft.costAlertMode === 'top_percentile'"
+               (click)="draft.costAlertMode = 'top_percentile'">
+            <div class="mode-card-header">
+              <span class="material-icons mode-icon">bar_chart</span>
+              <span class="mode-name">Top N percentile</span>
+            </div>
+            <p class="mode-desc">Flag the most expensive N% of queries in the current view. E.g. 10 = top 10% always turn red. The absolute cutoff shifts as the dataset grows.</p>
+            <code class="mode-example">top 10% of 100 rows → 10 red rows</code>
+          </div>
+
+        </div>
+
+        <!-- Value input (hidden when Disabled) -->
+        <div class="alert-value-row" *ngIf="draft.costAlertMode !== 'disabled'">
+          <div class="form-field">
+            <label class="field-label">
+              {{ alertValueLabel }}
+              <span class="field-unit">{{ alertValueUnit }}</span>
+            </label>
+            <div class="input-with-prefix" *ngIf="draft.costAlertMode === 'absolute'; else plainInput">
+              <span class="input-prefix">$</span>
+              <input type="number" [(ngModel)]="draft.costAlertValue"
+                     min="0" step="0.001" class="num-input"
+                     [placeholder]="alertValuePlaceholder" />
+            </div>
+            <ng-template #plainInput>
+              <input type="number" [(ngModel)]="draft.costAlertValue"
+                     min="0" [step]="draft.costAlertMode === 'top_percentile' ? 1 : 10"
+                     class="form-input-plain"
+                     [placeholder]="alertValuePlaceholder" />
+            </ng-template>
+            <p class="field-hint">{{ alertValueHint }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Disclaimer -->
+      <div class="disclaimer-box">
+        <span class="material-icons disc-icon">info_outline</span>
+        <div class="disc-body">
+          <strong>Disclaimer:</strong> Cost estimates are calculated using the rates configured here and are
+          provided for informational purposes only. They do not represent actual charges from any LLM provider
+          or cloud platform. Consult your provider's billing dashboard for authoritative cost information.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Interface Preferences ─────────────────────────────────────────── -->
+  <div class="settings-card">
+    <div class="card-header">
+      <span class="material-icons card-icon" style="color:#1B4F8A">tune</span>
+      <div>
+        <h3 class="card-title">Interface Preferences</h3>
+        <p class="card-sub">Customise how the application displays and behaves.</p>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="field-grid">
+
+        <div class="form-field">
+          <label class="field-label">History page size</label>
+          <select [(ngModel)]="draft.historyPageSize" class="form-select">
+            <option *ngFor="let n of pageSizeOptions" [ngValue]="n">{{ n }} rows per page</option>
+          </select>
+          <p class="field-hint">Number of query history records shown per page.</p>
+        </div>
+
+        <div class="form-field">
+          <label class="field-label">Date format</label>
+          <select [(ngModel)]="draft.dateFormat" class="form-select">
+            <option value="en-GB">DD/MM/YYYY (en-GB)</option>
+            <option value="en-US">MM/DD/YYYY (en-US)</option>
+          </select>
+          <p class="field-hint">Date display format used throughout the application.</p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── About ───────────────────────────────────────────────────────────── -->
+  <div class="settings-card">
+    <div class="card-header">
+      <span class="material-icons card-icon" style="color:#16A34A">info_outline</span>
+      <div>
+        <h3 class="card-title">About AgentIQ</h3>
+        <p class="card-sub">Platform and runtime information.</p>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="about-grid">
+        <div class="about-row">
+          <span class="about-key">Platform</span>
+          <span class="about-val">AgentIQ</span>
+        </div>
+        <div class="about-row">
+          <span class="about-key">Agent framework</span>
+          <span class="about-val">Google ADK + MCP</span>
+        </div>
+        <div class="about-row">
+          <span class="about-key">LLM backend</span>
+          <span class="about-val">Ollama (local, via LiteLLM)</span>
+        </div>
+        <div class="about-row">
+          <span class="about-key">Frontend</span>
+          <span class="about-val">Angular 17 (Standalone Components)</span>
+        </div>
+        <div class="about-row">
+          <span class="about-key">Backend</span>
+          <span class="about-val">FastAPI + SQLite</span>
+        </div>
+        <div class="about-row">
+          <span class="about-key">Default login</span>
+          <span class="about-val mono">admin&#64;gmail.com / Admin&#64;123</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Actions ─────────────────────────────────────────────────────────── -->
+  <div class="settings-actions">
+    <div class="reset-area">
+      <button class="btn-reset" (click)="confirmReset()" *ngIf="!resetConfirm()">
+        <span class="material-icons">restart_alt</span> Reset to defaults
+      </button>
+      <div class="reset-confirm" *ngIf="resetConfirm()">
+        <span class="reset-confirm-text">Reset all settings to factory defaults?</span>
+        <button class="btn-reset-cancel" (click)="cancelReset()">Cancel</button>
+        <button class="btn-reset-confirm" (click)="doReset()">Reset</button>
+      </div>
+    </div>
+    <button class="btn-save" (click)="save()">
+      <span class="material-icons">save</span> Save Settings
+    </button>
+  </div>
+
+</div>

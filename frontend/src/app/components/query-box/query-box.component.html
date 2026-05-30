@@ -1,0 +1,83 @@
+<div class="query-section">
+  <div class="query-input-card">
+    <textarea
+      [(ngModel)]="queryText"
+      (keydown)="onKeyDown($event)"
+      placeholder="Ask anything about your data or trigger a feature execution..."
+      rows="3"
+      class="query-textarea"
+      [disabled]="loading">
+    </textarea>
+    <div class="input-footer">
+      <span class="hint">Ctrl + Enter to submit</span>
+      <button class="btn btn-primary" (click)="onSubmit()" [disabled]="loading || !queryText.trim()">
+        <span *ngIf="loading" class="spinner"></span>
+        <span class="material-icons" *ngIf="!loading">send</span>
+        {{ loading ? 'Running…' : 'Run Feature' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Result panel -->
+  <div class="result-card" *ngIf="result || error">
+    <div *ngIf="error" class="result-error">
+      <span class="material-icons">error_outline</span> {{ error }}
+    </div>
+
+    <ng-container *ngIf="result && !error">
+      <div class="result-meta">
+        <span class="badge badge-success"><span class="material-icons">check</span> Success</span>
+        <span class="meta-item">
+          <span class="material-icons">timer</span>
+          {{ (result.processing_time_ms / 1000).toFixed(2) }}s total
+        </span>
+        <span class="meta-item" *ngIf="parsedTools.length">
+          <span class="material-icons">build</span>
+          {{ parsedTools.length }} tool{{ parsedTools.length > 1 ? 's' : '' }} executed
+        </span>
+        <!-- Responding agent badge -->
+        <span class="agent-badge" [class]="agentClass(result.agent_name)">
+          <span class="material-icons">smart_toy</span>
+          {{ agentLabel(result.agent_name) }}
+        </span>
+        <!-- Token consumption chip -->
+        <span class="meta-item token-chip" *ngIf="result.total_tokens">
+          <span class="material-icons">toll</span>
+          {{ result.total_tokens | number }} tokens
+          <span class="token-detail" *ngIf="result.prompt_tokens">
+            ({{ result.prompt_tokens | number }} in / {{ result.candidates_tokens | number }} out)
+          </span>
+        </span>
+      </div>
+
+      <!-- Execution flow timeline -->
+      <div class="exec-flow" *ngIf="parsedTools.length">
+        <p class="flow-label">Execution Flow</p>
+        <div class="flow-timeline">
+          <div class="flow-step" *ngFor="let t of parsedTools; let i = index"
+               [class.step-error]="t.status === 'error'">
+            <div class="step-dot">
+              <span class="material-icons">{{ t.status === 'error' ? 'error' : 'check_circle' }}</span>
+            </div>
+            <div class="step-body">
+              <span class="step-tool">{{ t.tool_name }}</span>
+              <span class="agent-chip" [class]="agentClass(t.agent_name)">{{ agentLabel(t.agent_name) }}</span>
+              <span class="step-duration">{{ t.duration_ms | number:'1.0-0' }}ms</span>
+            </div>
+          </div>
+          <div class="flow-step flow-final">
+            <div class="step-dot final">
+              <span class="material-icons">flag</span>
+            </div>
+            <div class="step-body">
+              <span class="step-tool final-label">Response generated</span>
+              <span class="step-duration">{{ (result.processing_time_ms / 1000).toFixed(2) }}s</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-body">{{ result.response }}</div>
+    </ng-container>
+  </div>
+</div>

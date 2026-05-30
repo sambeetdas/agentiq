@@ -1,0 +1,198 @@
+<div class="analytics-wrap">
+
+  <!-- Loading -->
+  <div class="state-center" *ngIf="loading()">
+    <span class="material-icons spin">sync</span>
+    <span>Loading analytics…</span>
+  </div>
+
+  <!-- Error -->
+  <div class="state-center error" *ngIf="!loading() && error()">
+    <span class="material-icons">error_outline</span>
+    <span>{{ error() }}</span>
+  </div>
+
+  <ng-container *ngIf="!loading() && !error() && data() as d">
+
+    <!-- ── KPI row ── -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:#EFF6FF">
+          <span class="material-icons" style="color:#1B4F8A">query_stats</span>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ d.total }}</span>
+          <span class="kpi-label">Total Queries</span>
+        </div>
+        <div class="kpi-sub">{{ d.today }} today &middot; {{ d.week }} this week</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:#DCFCE7">
+          <span class="material-icons" style="color:#16A34A">check_circle_outline</span>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ d.success_rate }}%</span>
+          <span class="kpi-label">Success Rate</span>
+        </div>
+        <div class="kpi-sub">{{ d.success }} ok &middot; {{ d.error }} errors</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:#FFF7ED">
+          <span class="material-icons" style="color:#C2410C">timer</span>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ formatMs(d.avg_processing_ms) }}</span>
+          <span class="kpi-label">Avg Processing Time</span>
+        </div>
+        <div class="kpi-sub">across all queries</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:#F0FDF4">
+          <span class="material-icons" style="color:#16A34A">extension</span>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ d.mcp_servers.length }}</span>
+          <span class="kpi-label">MCP Servers</span>
+        </div>
+        <div class="kpi-sub">{{ totalTools(d) }} tools total</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:#F5F3FF">
+          <span class="material-icons" style="color:#7C3AED">build</span>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ d.top_tools.length > 0 ? d.top_tools[0].count : 0 }}</span>
+          <span class="kpi-label">Top Tool Calls</span>
+        </div>
+        <div class="kpi-sub">{{ d.top_tools.length > 0 ? d.top_tools[0].tool : 'no data yet' }}</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:#EFF6FF">
+          <span class="material-icons" style="color:#6D28D9">toll</span>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ formatTokens(d.total_tokens) }}</span>
+          <span class="kpi-label">Total Tokens Used</span>
+        </div>
+        <div class="kpi-sub">across all queries</div>
+      </div>
+
+      <div class="kpi-card kpi-cost-card" *ngIf="showCost">
+        <div class="kpi-disclaimer-wrap">
+          <span class="material-icons kpi-disc-icon">info_outline</span>
+          <div class="kpi-tooltip">
+            <strong>Disclaimer</strong><br>
+            Token counts are sourced from the LLM gateway where available, otherwise estimated
+            from query and response text. Costs are calculated using rates from
+            <em>Settings → Token Cost Estimation</em> and are for informational purposes only.
+            They do not represent actual charges from any LLM provider or cloud platform.
+            Consult your provider's billing dashboard for authoritative cost information.
+          </div>
+        </div>
+        <div class="kpi-icon" style="background:#ECFDF5">
+          <span class="material-icons" style="color:#065F46">payments</span>
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value kpi-cost-value">{{ estimatedTotalCost(d) }}</span>
+          <span class="kpi-label">Est. Total Cost</span>
+        </div>
+        <div class="kpi-sub">based on Settings rates</div>
+      </div>
+    </div>
+
+    <!-- ── Row 1: Query trend + Status doughnut ── -->
+    <div class="chart-row">
+      <div class="chart-card wide">
+        <div class="chart-header">
+          <span class="material-icons ch-icon" style="color:#1B4F8A">show_chart</span>
+          <span class="chart-title">Queries — Last 7 Days</span>
+        </div>
+        <div class="chart-body">
+          <canvas #queryTrendCanvas></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card narrow">
+        <div class="chart-header">
+          <span class="material-icons ch-icon" style="color:#16A34A">donut_large</span>
+          <span class="chart-title">Status Breakdown</span>
+        </div>
+        <div class="chart-body donut-wrap">
+          <canvas #statusCanvas></canvas>
+          <div class="donut-center">
+            <span class="donut-pct">{{ d.success_rate }}%</span>
+            <span class="donut-lbl">ok</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Row 2: Processing time + Top tools ── -->
+    <div class="chart-row">
+      <div class="chart-card half">
+        <div class="chart-header">
+          <span class="material-icons ch-icon" style="color:#7C3AED">speed</span>
+          <span class="chart-title">Avg Processing Time — Last 7 Days</span>
+        </div>
+        <div class="chart-body">
+          <canvas #timeTrendCanvas></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card half">
+        <div class="chart-header">
+          <span class="material-icons ch-icon" style="color:#C2410C">bar_chart</span>
+          <span class="chart-title">Top Tools Used</span>
+        </div>
+        <div class="chart-body" *ngIf="d.top_tools.length > 0">
+          <canvas #toolsCanvas></canvas>
+        </div>
+        <div class="no-data" *ngIf="d.top_tools.length === 0">
+          <span class="material-icons">info_outline</span>
+          <p>No tool calls recorded yet.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Row 3: Token consumption by agent + by feature ── -->
+    <div class="chart-row" *ngIf="d.tokens_by_agent.length > 0 || d.tokens_by_feature.length > 0">
+      <div class="chart-card half" *ngIf="d.tokens_by_agent.length > 0">
+        <div class="chart-header">
+          <span class="material-icons ch-icon" style="color:#6D28D9">smart_toy</span>
+          <span class="chart-title">Token Consumption — By Agent</span>
+        </div>
+        <div class="chart-body">
+          <canvas #agentTokensCanvas></canvas>
+        </div>
+      </div>
+      <div class="chart-card half" *ngIf="d.tokens_by_feature.length > 0">
+        <div class="chart-header">
+          <span class="material-icons ch-icon" style="color:#CC2131">category</span>
+          <span class="chart-title">Token Consumption — By Feature</span>
+        </div>
+        <div class="chart-body">
+          <canvas #featureTokensCanvas></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Row 4: MCP servers ── -->
+    <div class="chart-row" *ngIf="d.mcp_servers.length > 0">
+      <div class="chart-card full">
+        <div class="chart-header">
+          <span class="material-icons ch-icon" style="color:#16A34A">extension</span>
+          <span class="chart-title">MCP Servers — Tool Count</span>
+        </div>
+        <div class="chart-body short">
+          <canvas #mcpCanvas></canvas>
+        </div>
+      </div>
+    </div>
+
+  </ng-container>
+</div>

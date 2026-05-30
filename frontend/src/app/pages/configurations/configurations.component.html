@@ -1,0 +1,779 @@
+﻿<div class="config-page">
+
+  <!-- Loading -->
+  <div class="state-wrap" *ngIf="loading()">
+    <span class="material-icons spin">sync</span>
+    <span>Loading configuration...</span>
+  </div>
+
+  <!-- Error -->
+  <div class="state-wrap error" *ngIf="!loading() && error()">
+    <span class="material-icons">error_outline</span>
+    <span>{{ error() }}</span>
+  </div>
+
+  <!-- Restart notice -->
+  <div class="restart-notice" *ngIf="restartNotice()">
+    <span class="material-icons">info</span>
+    Changes saved. <strong>Restart the backend</strong> for them to take effect.
+    <button class="dismiss-btn" (click)="restartNotice.set(false)">
+      <span class="material-icons">close</span>
+    </button>
+  </div>
+
+  <ng-container *ngIf="!loading()">
+
+    <!--  Tab bar  -->
+    <div class="config-tabs">
+      <button class="config-tab" [class.active]="activeTab() === 'mcp'" (click)="setTab('mcp')">
+        <span class="material-icons">extension</span> MCP Servers
+        <span class="tab-count">{{ servers().length }}</span>
+      </button>
+      <button class="config-tab" [class.active]="activeTab() === 'agents'" (click)="setTab('agents')">
+        <span class="material-icons">smart_toy</span> Agents
+        <span class="tab-count">{{ agents().length }}</span>
+      </button>
+      <button class="config-tab" [class.active]="activeTab() === 'workflows'" (click)="setTab('workflows')">
+        <span class="material-icons">account_tree</span> Workflows
+        <span class="tab-count">{{ workflows().length }}</span>
+      </button>
+    </div>
+
+    <!--  -->
+    <!-- AGENTS TAB                                                          -->
+    <!--  -->
+    <ng-container *ngIf="activeTab() === 'agents'">
+      <div class="panel-layout">
+
+        <!-- Widget grid -->
+        <div class="widget-list">
+          <div class="widget-card"
+               *ngFor="let agent of sortedAgents"
+               [class.selected]="selectedAgent()?.name === agent.name"
+               (click)="selectAgent(agent)">
+            <div class="widget-icon" [style.background]="agent.color + '22'">
+              <span class="material-icons" [style.color]="agent.color">{{ agent.icon }}</span>
+            </div>
+            <div class="widget-body">
+              <div class="widget-name">{{ agent.name }}</div>
+              <div class="widget-meta">
+                <span [ngClass]="['role-pill', 'role-' + agent.role]">{{ agentRoleLabel(agent.role) }}</span>
+              </div>
+            </div>
+            <span class="material-icons widget-chevron">chevron_right</span>
+          </div>
+
+          <button class="btn-add-widget" (click)="openAddAgentModal()">
+            <span class="material-icons">add</span> Add Agent
+          </button>
+        </div>
+
+        <!-- Agent detail panel -->
+        <div class="detail-panel" *ngIf="selectedAgent() as agent">
+          <div class="detail-header">
+            <div class="detail-icon" [style.background]="agent.color + '22'">
+              <span class="material-icons" [style.color]="agent.color">{{ agent.icon }}</span>
+            </div>
+            <div class="detail-title-group">
+              <h3 class="detail-title">{{ agent.name }}</h3>
+              <p class="detail-sub">{{ agent.description || 'No description' }}</p>
+            </div>
+            <span [ngClass]="['role-pill', 'role-' + agent.role]">{{ agentRoleLabel(agent.role) }}</span>
+            <span class="role-pill system-pill" *ngIf="isSystem(agent)">
+              <span class="material-icons" style="font-size:13px;vertical-align:middle;margin-right:2px">lock</span>System
+            </span>
+            <div class="detail-actions" *ngIf="!isSystem(agent)">
+              <button class="btn-icon" title="Edit metadata" (click)="openEditAgentModal(agent)">
+                <span class="material-icons">tune</span>
+              </button>
+              <button class="btn-icon danger" title="Delete agent"
+                      *ngIf="agent.is_deletable"
+                      (click)="requestDeleteAgent(agent.name)">
+                <span class="material-icons">delete_outline</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- MCP server badges -->
+          <div class="detail-mcp-row" *ngIf="agent.mcp_server_names?.length">
+            <span class="mcp-label">MCP Servers:</span>
+            <span class="mcp-badge" *ngFor="let s of agent.mcp_server_names">{{ s }}</span>
+          </div>
+
+          <!-- Prompt sections -->
+          <div class="detail-body">
+            <div class="prompt-label-row">
+              <label class="field-label">Prompt</label>
+              <div class="prompt-actions" *ngIf="!isEditing(agent.name)">
+                <button class="btn-text-edit" (click)="startEditAgent(agent)"
+                        *ngIf="!isSystem(agent)">
+                  <span class="material-icons">edit</span> Edit Prompt
+                </button>
+                <span class="readonly-label" *ngIf="isSystem(agent)">
+                  <span class="material-icons">lock</span> Read-only
+                </span>
+              </div>
+              <div class="prompt-actions" *ngIf="isEditing(agent.name)">
+                <button class="btn-text-cancel" (click)="cancelEditAgent()">Cancel</button>
+                <button class="btn-text-save" (click)="saveAgent(agent.name)" [disabled]="savingPrompt()">
+                  {{ savingPrompt() ? 'Saving...' : 'Save' }}
+                </button>
+              </div>
+            </div>
+
+            <!-- VIEW MODE -->
+            <ng-container *ngIf="!isEditing(agent.name)">
+              <div class="section-list" *ngIf="agent.sections.length > 0">
+                <div class="prompt-section" *ngFor="let section of agent.sections">
+                  <div class="section-header">
+                    <span class="section-title">{{ section.title }}</span>
+                  </div>
+                  <pre class="section-content">{{ section.content }}</pre>
+                </div>
+              </div>
+              <!-- System agent with no sections - show full instruction directly -->
+              <ng-container *ngIf="agent.sections.length === 0 && isSystem(agent) && agent.instruction">
+                <pre class="section-content system-instruction">{{ agent.instruction }}</pre>
+              </ng-container>
+              <!-- User agent with no sections yet -->
+              <div class="empty-state" *ngIf="agent.sections.length === 0 && !isSystem(agent)">
+                <span class="material-icons">notes</span>
+                <p>No prompt sections defined. Click <strong>Edit Prompt</strong> to add sections.</p>
+              </div>
+            </ng-container>
+
+            <!-- EDIT MODE -->
+            <ng-container *ngIf="isEditing(agent.name)">
+              <div class="section-list">
+                <div class="prompt-section" *ngFor="let section of editingSections(); trackBy: trackByKey">
+                  <div class="section-header">
+                    <input class="section-title-input"
+                           [(ngModel)]="sectionTitleDrafts[section.key]"
+                           placeholder="Section title" />
+                    <button class="btn-remove-section" (click)="removeSection(section.key)" title="Remove section">
+                      <span class="material-icons">remove_circle_outline</span>
+                    </button>
+                  </div>
+                  <textarea class="section-textarea"
+                            [(ngModel)]="sectionDrafts[section.key]"
+                            placeholder="Enter section content...">
+                  </textarea>
+                </div>
+              </div>
+              <button class="btn-add-section" (click)="addSection()">
+                <span class="material-icons">add</span> Add Section
+              </button>
+            </ng-container>
+          </div>
+        </div>
+
+        <!-- No selection placeholder -->
+        <div class="detail-panel detail-placeholder" *ngIf="!selectedAgent()">
+          <span class="material-icons">smart_toy</span>
+          <p>Select an agent to view details</p>
+        </div>
+
+      </div>
+
+      <!-- Agent delete confirm -->
+      <div class="confirm-backdrop" *ngIf="confirmingDeleteAgent() !== null" (click)="cancelDeleteAgent()">
+        <div class="confirm-dialog" (click)="$event.stopPropagation()">
+          <div class="confirm-icon"><span class="material-icons">delete_forever</span></div>
+          <h3 class="confirm-title">Delete Agent</h3>
+          <p class="confirm-body">Are you sure you want to delete "{{ confirmingDeleteAgent() }}"? This cannot be undone.</p>
+          <div class="confirm-actions">
+            <button class="btn-del-cancel" (click)="cancelDeleteAgent()">Cancel</button>
+            <button class="btn-del-confirm" (click)="confirmDeleteAgent(confirmingDeleteAgent()!)" [disabled]="deletingAgent()">
+              {{ deletingAgent() ? 'Deleting...' : 'Delete' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!--  -->
+    <!-- WORKFLOWS TAB                                                        -->
+    <!--  -->
+    <ng-container *ngIf="activeTab() === 'workflows'">
+      <div class="panel-layout">
+
+        <!-- Workflow widget list -->
+        <div class="widget-list">
+          <div class="widget-card"
+               *ngFor="let wf of workflows()"
+               [class.selected]="selectedWorkflow()?.id === wf.id"
+               (click)="selectWorkflow(wf)">
+            <div class="widget-icon wf-icon">
+              <span class="material-icons">account_tree</span>
+            </div>
+            <div class="widget-body">
+              <div class="widget-name">{{ wf.name }}</div>
+              <div class="widget-meta">
+                <span class="role-pill role-orchestrator">{{ wf.workflow_type === 'multi' || wf.workflow_type === 'sequential' ? 'Multi-Agent' : 'Single Agent' }}</span>
+              </div>
+            </div>
+            <span class="material-icons widget-chevron">chevron_right</span>
+          </div>
+
+          <button class="btn-add-widget" (click)="openAddWorkflowModal()">
+            <span class="material-icons">add</span> Add Workflow
+          </button>
+        </div>
+
+        <!-- Workflow detail panel -->
+        <div class="detail-panel" *ngIf="selectedWorkflow() as wf">
+          <div class="detail-header">
+            <div class="detail-icon wf-icon">
+              <span class="material-icons">account_tree</span>
+            </div>
+            <div class="detail-title-group">
+              <h3 class="detail-title">{{ wf.name }}</h3>
+              <p class="detail-sub">{{ wf.description || 'No description' }}</p>
+            </div>
+            <span class="role-pill role-orchestrator">{{ wf.workflow_type === 'multi' || wf.workflow_type === 'sequential' ? 'Multi-Agent' : 'Single Agent' }}</span>
+            <span class="role-pill system-pill" *ngIf="!wf.is_deletable">
+              <span class="material-icons" style="font-size:13px;vertical-align:middle;margin-right:2px">lock</span>System
+            </span>
+            <div class="detail-actions" *ngIf="wf.is_deletable">
+              <button class="btn-icon" title="Edit workflow" (click)="openEditWorkflowModal(wf)">
+                <span class="material-icons">edit</span>
+              </button>
+              <button class="btn-icon danger" title="Delete workflow" (click)="requestDeleteWorkflow(wf.id)">
+                <span class="material-icons">delete_outline</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Topology visualisation -->
+          <div class="detail-body">
+            <div class="wf-topology" *ngIf="(wf.workflow_type === 'multi' || wf.workflow_type === 'sequential') && wf.orchestrator_agent_name">
+              <!-- Orchestrator -->
+              <div class="topo-node topo-node-full agent-orchestrator">
+                <div class="topo-icon-wrap"><span class="material-icons">hub</span></div>
+                <div class="topo-label">
+                  <span class="topo-title">{{ wf.orchestrator_agent_name }}</span>
+                  <span class="topo-name mono">orchestrator</span>
+                </div>
+                <span class="topo-role-badge">Orchestrator</span>
+              </div>
+
+              <!-- Specialists: sequential vertical flow -->
+              <ng-container *ngFor="let spec of wf.specialist_agent_names">
+                <div class="topo-arrow-down"><span class="material-icons">south</span></div>
+                <div class="topo-node topo-node-full agent-employee">
+                  <div class="topo-icon-wrap"><span class="material-icons">smart_toy</span></div>
+                  <div class="topo-label">
+                    <span class="topo-title">{{ spec }}</span>
+                    <span class="topo-name mono">specialist</span>
+                  </div>
+                  <span class="topo-role-badge specialist-badge">Specialist</span>
+                </div>
+              </ng-container>
+            </div>
+
+            <!-- Single agent workflow -->
+            <div class="wf-topology" *ngIf="wf.workflow_type === 'single' && wf.orchestrator_agent_name">
+              <div class="topo-node agent-employee">
+                <div class="topo-icon-wrap"><span class="material-icons">smart_toy</span></div>
+                <div class="topo-label">
+                  <span class="topo-title">{{ wf.orchestrator_agent_name }}</span>
+                  <span class="topo-name mono">standalone agent</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="wf-meta-table">
+              <div class="wf-meta-row">
+                <span class="wf-meta-key">Type</span>
+                <span class="wf-meta-val">{{ wf.workflow_type === 'multi' || wf.workflow_type === 'sequential' ? 'Multi-agent orchestration' : 'Single agent' }}</span>
+              </div>
+              <div class="wf-meta-row" *ngIf="wf.orchestrator_agent_name">
+                <span class="wf-meta-key">Orchestrator</span>
+                <span class="wf-meta-val">
+                  <span class="role-pill role-orchestrator mono">{{ wf.orchestrator_agent_name }}</span>
+                </span>
+              </div>
+              <div class="wf-meta-row" *ngIf="wf.specialist_agent_names?.length">
+                <span class="wf-meta-key">Specialists</span>
+                <span class="wf-meta-val">
+                  <span class="role-pill role-specialist mono" *ngFor="let s of wf.specialist_agent_names">{{ s }}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- No selection placeholder -->
+        <div class="detail-panel detail-placeholder" *ngIf="!selectedWorkflow()">
+          <span class="material-icons">account_tree</span>
+          <p>Select a workflow to view details</p>
+        </div>
+
+      </div>
+
+      <!-- Workflow delete confirm -->
+      <div class="confirm-backdrop" *ngIf="confirmingDeleteWorkflow() !== null" (click)="cancelDeleteWorkflow()">
+        <div class="confirm-dialog" (click)="$event.stopPropagation()">
+          <div class="confirm-icon"><span class="material-icons">delete_forever</span></div>
+          <h3 class="confirm-title">Delete Workflow</h3>
+          <p class="confirm-body">Are you sure you want to delete this workflow? This cannot be undone.</p>
+          <div class="confirm-actions">
+            <button class="btn-del-cancel" (click)="cancelDeleteWorkflow()">Cancel</button>
+            <button class="btn-del-confirm" (click)="confirmDeleteWorkflow(confirmingDeleteWorkflow()!)" [disabled]="deletingWorkflow()">
+              {{ deletingWorkflow() ? 'Deleting...' : 'Delete' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+
+    <!--  -->
+    <!-- MCP SERVERS TAB                                                      -->
+    <!--  -->
+    <ng-container *ngIf="activeTab() === 'mcp'">
+      <div class="config-card">
+        <div class="card-header">
+          <div class="card-icon mcp-icon"><span class="material-icons">extension</span></div>
+          <div class="card-title-group">
+            <h3 class="card-title">MCP Tool Servers</h3>
+            <p class="card-sub">{{ servers().length }} server{{ servers().length !== 1 ? 's' : '' }} connected</p>
+          </div>
+          <button class="btn-add" (click)="openAddModal()">
+            <span class="material-icons">add</span> Add Server
+          </button>
+        </div>
+
+        <div class="empty-state" *ngIf="servers().length === 0">
+          <span class="material-icons">extension_off</span>
+          <p>No MCP servers configured. Add one to get started.</p>
+        </div>
+
+        <div class="server-list" *ngIf="servers().length > 0">
+          <div class="server-item" *ngFor="let server of servers()">
+            <div class="server-row">
+              <div class="server-expand" (click)="toggleServer(server.name)">
+                <div class="server-icon-wrap"><span class="material-icons">dns</span></div>
+                <div class="server-meta">
+                  <span class="server-name">{{ server.display_name }}</span>
+                  <span class="server-desc">{{ server.description || 'No description' }}</span>
+                </div>
+                <span class="badge-tools">{{ server.tool_count }} tools</span>
+                <span class="material-icons chevron" [class.open]="isServerExpanded(server.name)">expand_more</span>
+              </div>
+              <div class="server-actions">
+                <button class="btn-icon" title="Edit code" (click)="openCodeEditor(server)">
+                  <span class="material-icons">code</span>
+                </button>
+                <button class="btn-icon" title="Edit details" (click)="openEditModal(server)">
+                  <span class="material-icons">edit</span>
+                </button>
+                <button class="btn-icon danger" title="Delete" (click)="requestDelete(server.name)">
+                  <span class="material-icons">delete_outline</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="tool-list" *ngIf="isServerExpanded(server.name)">
+              <div class="no-tools" *ngIf="server.tools.length === 0">
+                <span class="material-icons">info_outline</span>
+                <span>No tools defined. Click <strong>Edit Code</strong> to add tools to <code>server.py</code>.</span>
+              </div>
+              <div class="tool-row" *ngFor="let tool of server.tools; let last = last" [class.last]="last">
+                <div class="tool-summary"
+                     [class.clickable]="tool.args.length > 0"
+                     (click)="tool.args.length ? toggleTool(server.name + '.' + tool.name) : null">
+                  <span [class]="'method-badge ' + methodClass(tool.method)">{{ tool.method }}</span>
+                  <span class="tool-name">{{ tool.name }}</span>
+                  <span class="tool-desc">{{ tool.description }}</span>
+                  <span class="material-icons tool-chevron"
+                        *ngIf="tool.args.length > 0"
+                        [class.open]="isToolExpanded(server.name + '.' + tool.name)">chevron_right</span>
+                </div>
+                <div class="args-panel" *ngIf="tool.args.length > 0 && isToolExpanded(server.name + '.' + tool.name)">
+                  <div class="arg-row" *ngFor="let arg of tool.args">
+                    <span class="arg-name">{{ arg.name }}</span>
+                    <span class="arg-sep">-</span>
+                    <span class="arg-desc">{{ arg.description }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+  </ng-container>
+
+  <!--  MCP delete confirm  -->
+  <div class="confirm-backdrop" *ngIf="confirmingDelete() !== null" (click)="cancelDelete()">
+    <div class="confirm-dialog" (click)="$event.stopPropagation()">
+      <div class="confirm-icon"><span class="material-icons">delete_forever</span></div>
+      <h3 class="confirm-title">Delete Server</h3>
+      <p class="confirm-body">Are you sure you want to delete "{{ confirmingDeleteDisplayName }}"? This cannot be undone.</p>
+      <div class="confirm-actions">
+        <button class="btn-del-cancel" (click)="cancelDelete()">Cancel</button>
+        <button class="btn-del-confirm" (click)="confirmDelete(confirmingDelete()!)" [disabled]="deleting()">
+          {{ deleting() ? 'Deleting...' : 'Delete' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!--  MCP add/edit modal  -->
+  <div class="modal-overlay" *ngIf="showModal()" (click)="closeModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h4>{{ modalMode() === 'add' ? 'Add MCP Server' : 'Edit Server' }}</h4>
+        <button class="modal-close" (click)="closeModal()"><span class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-field" *ngIf="modalMode() === 'add'">
+          <label>Server Code <span class="required">*</span></label>
+          <input type="text" [(ngModel)]="formName" placeholder="e.g. my_service" autocomplete="off" />
+          <p class="field-hint">Lowercase letters, digits, underscores, hyphens. Cannot be changed later.</p>
+        </div>
+        <div class="form-field">
+          <label>Server Name <span class="required">*</span></label>
+          <input type="text" [(ngModel)]="formDisplayName" placeholder="e.g. My Service" />
+        </div>
+        <div class="form-field">
+          <label>Description</label>
+          <input type="text" [(ngModel)]="formDescription" placeholder="Brief description" />
+        </div>
+
+        <!-- â"€â"€ Swagger import (add mode only) â"€â"€ -->
+        <div class="swagger-section" *ngIf="modalMode() === 'add'">
+          <button type="button" class="swagger-toggle" (click)="toggleSwaggerSection()">
+            <span class="material-icons">api</span>
+            <span>Import from OpenAPI / Swagger</span>
+            <span class="swagger-badge" *ngIf="swaggerToolCount() > 0">{{ swaggerToolCount() }} tools</span>
+            <span class="swagger-optional">optional</span>
+            <span class="material-icons swagger-chevron" [class.open]="swaggerExpanded()">expand_more</span>
+          </button>
+
+          <div class="swagger-body" *ngIf="swaggerExpanded()">
+            <div class="swagger-tabs">
+              <button type="button" class="swagger-tab" [class.active]="swaggerInputMode === 'url'"
+                (click)="swaggerInputMode = 'url'; swaggerError.set('')">
+                <span class="material-icons">link</span> URL
+              </button>
+              <button type="button" class="swagger-tab" [class.active]="swaggerInputMode === 'paste'"
+                (click)="swaggerInputMode = 'paste'; swaggerError.set('')">
+                <span class="material-icons">content_paste</span> Paste
+              </button>
+            </div>
+
+            <div class="swagger-input-row" *ngIf="swaggerInputMode === 'url'">
+              <input type="url" [(ngModel)]="swaggerUrl" placeholder="https://api.example.com/swagger/v1/swagger.json"
+                class="swagger-url-input" autocomplete="off" (blur)="onSwaggerUrlBlur()" />
+              <p class="field-hint" style="margin-top:4px">Enter the JSON/YAML spec URL, not the Swagger UI page URL.</p>
+            </div>
+            <div class="swagger-input-row" *ngIf="swaggerInputMode === 'paste'">
+              <textarea [(ngModel)]="swaggerPaste" placeholder="Paste OpenAPI JSON or YAML spec here..."
+                class="swagger-paste-input" rows="6" (blur)="onSwaggerPasteChange()"></textarea>
+            </div>
+
+            <!-- Auth - auto-detected from spec -->
+            <div class="swagger-auth-detect-row">
+              <span class="swagger-auth-detect-label">
+                <span class="material-icons">lock</span> Auth
+              </span>
+
+              <!-- Detecting spinner -->
+              <span class="swagger-auth-detecting" *ngIf="swaggerAuthDetecting()">
+                <span class="material-icons spin">sync</span> Detecting...
+              </span>
+
+              <!-- Detected badge -->
+              <ng-container *ngIf="!swaggerAuthDetecting() && swaggerAuthDetected()">
+                <span class="swagger-auth-badge auth-{{ swaggerAuthType }}">
+                  <span class="material-icons">
+                    {{ swaggerAuthType === 'none' ? 'lock_open' : 'verified_user' }}
+                  </span>
+                  {{ swaggerAuthLabel }}
+                </span>
+                <span class="swagger-auth-from-spec">detected from spec</span>
+              </ng-container>
+
+              <!-- Not yet detected hint -->
+              <span class="swagger-auth-hint" *ngIf="!swaggerAuthDetecting() && !swaggerAuthDetected()">
+                auto-detected when you enter the URL / paste the spec
+              </span>
+            </div>
+
+            <!-- Credential inputs (shown only when auth is required and detected) -->
+            <div class="swagger-auth-fields" *ngIf="swaggerAuthDetected() && swaggerAuthType === 'bearer'">
+              <input type="text" [(ngModel)]="swaggerAuthToken"
+                placeholder="Bearer token value (for spec fetch, if protected)"
+                class="swagger-auth-input" autocomplete="off" />
+            </div>
+
+            <div class="swagger-auth-fields swagger-auth-two-col"
+                 *ngIf="swaggerAuthDetected() && swaggerAuthType === 'apikey'">
+              <input type="text" [ngModel]="swaggerAuthHeaderName" disabled
+                class="swagger-auth-input swagger-auth-input-readonly" />
+              <input type="text" [(ngModel)]="swaggerAuthHeaderValue"
+                placeholder="Key value (for spec fetch, if protected)"
+                class="swagger-auth-input" autocomplete="off" />
+            </div>
+
+            <div class="swagger-auth-fields swagger-auth-two-col"
+                 *ngIf="swaggerAuthDetected() && swaggerAuthType === 'basic'">
+              <input type="text" [(ngModel)]="swaggerAuthUsername"
+                placeholder="Username (for spec fetch, if protected)"
+                class="swagger-auth-input" autocomplete="off" />
+              <input type="password" [(ngModel)]="swaggerAuthPassword"
+                placeholder="Password" class="swagger-auth-input" autocomplete="off" />
+            </div>
+
+            <div class="swagger-actions">
+              <button type="button" class="btn-generate" (click)="generateFromSwagger()"
+                [disabled]="swaggerPreviewing()">
+                <span class="material-icons">auto_fix_high</span>
+                {{ swaggerPreviewing() ? swaggerLoadingStep() || 'Generating...' : 'Generate Tools' }}
+              </button>
+            </div>
+
+            <div class="swagger-error" *ngIf="swaggerError()">
+              <span class="material-icons">error_outline</span> {{ swaggerError() }}
+            </div>
+
+            <div class="swagger-success" *ngIf="swaggerToolCount() > 0 && !swaggerPreviewing()">
+              <span class="material-icons">check_circle</span>
+              <div class="swagger-success-body">
+                <div class="swagger-success-header">
+                  <strong>{{ swaggerToolCount() }} tool{{ swaggerToolCount() !== 1 ? 's' : '' }} ready</strong>
+                  <span class="swagger-gen-badge"
+                    [ngClass]="{
+                      'badge-eng-llm':      swaggerGenerationMethod() === 'engineering+llm',
+                      'badge-llm-fallback': swaggerGenerationMethod() === 'llm-fallback',
+                      'badge-engineering':  swaggerGenerationMethod() === 'engineering' || !swaggerGenerationMethod()
+                    }">
+                    <span class="material-icons" *ngIf="swaggerGenerationMethod() === 'engineering+llm'">verified</span>
+                    <span class="material-icons" *ngIf="swaggerGenerationMethod() === 'llm-fallback'">bolt</span>
+                    <span class="material-icons" *ngIf="swaggerGenerationMethod() === 'engineering' || !swaggerGenerationMethod()">build</span>
+                    {{ swaggerGenerationMethod() === 'engineering+llm' ? 'Engineering + LLM Enhanced'
+                       : swaggerGenerationMethod() === 'llm-fallback'  ? 'LLM Generated'
+                       : 'Engineering' }}
+                  </span>
+                </div>
+                <div class="swagger-tool-chips">
+                  <span class="swagger-chip" *ngFor="let name of swaggerToolNames.slice(0, 12)">{{ name }}</span>
+                  <span class="swagger-chip-more" *ngIf="swaggerToolNames.length > 12">
+                    +{{ swaggerToolNames.length - 12 }} more
+                  </span>
+                </div>
+                <div class="swagger-llm-notes" *ngIf="swaggerLlmNotes()">
+                  <span class="material-icons">info</span> {{ swaggerLlmNotes() }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-error" *ngIf="formError()">
+          <span class="material-icons">error_outline</span> {{ formError() }}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeModal()">Cancel</button>
+        <button class="btn-save" (click)="saveModal()" [disabled]="saving()">
+          {{ saving() ? 'Saving...' : (modalMode() === 'add' ? (swaggerToolCount() > 0 ? 'Add Server with Tools' : 'Add Server') : 'Save Changes') }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!--  Agent add/edit modal  -->
+  <div class="modal-overlay" *ngIf="showAgentModal()" (click)="closeAgentModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h4>{{ agentModalMode() === 'add' ? 'Add Agent' : 'Edit Agent' }}</h4>
+        <button class="modal-close" (click)="closeAgentModal()"><span class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-field">
+          <label>Agent Name <span class="required">*</span></label>
+          <input type="text" [(ngModel)]="agentFormDisplayName" placeholder="e.g. My Agent" autocomplete="off" />
+          <p class="field-hint">Human-readable display name for this agent.</p>
+        </div>
+        <div class="form-field" *ngIf="agentModalMode() === 'add'">
+          <label>Agent Code <span class="required">*</span></label>
+          <input type="text" [(ngModel)]="agentFormName" placeholder="e.g. my_agent" autocomplete="off" />
+          <p class="field-hint">Lowercase letters, digits, underscores only. Cannot be changed later.</p>
+        </div>
+        <div class="form-field">
+          <label>Description</label>
+          <input type="text" [(ngModel)]="agentFormDescription" placeholder="What does this agent do?" />
+        </div>
+        <div class="form-field">
+          <label>Role</label>
+          <select [(ngModel)]="agentFormRole" class="form-select">
+            <option value="orchestrator">Orchestrator</option>
+            <option value="specialist">Specialist</option>
+            <option value="standalone">Standalone</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label>Icon (Material icon name)</label>
+            <input type="text" [(ngModel)]="agentFormIcon" placeholder="e.g. smart_toy" />
+          </div>
+          <div class="form-field">
+            <label>Color</label>
+            <input type="color" [(ngModel)]="agentFormColor" class="color-input" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label>MCP Servers</label>
+          <div class="mcp-multiselect" (click)="$event.stopPropagation()">
+            <div class="mcp-chips-input" [class.open]="agentMcpDropdownOpen" (click)="agentMcpDropdownOpen = !agentMcpDropdownOpen">
+              <span class="mcp-chip" *ngFor="let s of agentSelectedMcpList">
+                {{ s }}
+                <button type="button" class="chip-remove" (click)="removeMcpServer(s); $event.stopPropagation()">Ã—</button>
+              </span>
+              <input type="text" class="mcp-filter-input" [(ngModel)]="agentMcpFilter"
+                [placeholder]="agentSelectedMcpList.length === 0 ? 'Select MCP servers...' : ''"
+                (focus)="agentMcpDropdownOpen = true"
+                (click)="agentMcpDropdownOpen = true; $event.stopPropagation()"
+                autocomplete="off" />
+            </div>
+            <div class="mcp-dropdown" *ngIf="agentMcpDropdownOpen">
+              <label class="mcp-option" *ngFor="let name of filteredMcpServerNames"
+                (mousedown)="toggleMcpServer(name); $event.preventDefault()">
+                <span class="mcp-check" [class.checked]="isMcpSelected(name)">
+                  <span class="material-icons" *ngIf="isMcpSelected(name)">check</span>
+                </span>
+                {{ name }}
+              </label>
+              <div class="mcp-no-opts" *ngIf="filteredMcpServerNames.length === 0">No servers match</div>
+            </div>
+          </div>
+        </div>
+        <div class="form-error" *ngIf="agentFormError()">
+          <span class="material-icons">error_outline</span> {{ agentFormError() }}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeAgentModal()">Cancel</button>
+        <button class="btn-save" (click)="saveAgentModal()" [disabled]="savingAgent()">
+          {{ savingAgent() ? 'Saving...' : (agentModalMode() === 'add' ? 'Add Agent' : 'Save Changes') }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!--  Workflow add/edit modal  -->
+  <div class="modal-overlay" *ngIf="showWorkflowModal()" (click)="closeWorkflowModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h4>{{ workflowModalMode() === 'add' ? 'Add Workflow' : 'Edit Workflow' }}</h4>
+        <button class="modal-close" (click)="closeWorkflowModal()"><span class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-field">
+          <label>Workflow Name <span class="required">*</span></label>
+          <input type="text" [(ngModel)]="workflowFormName" placeholder="e.g. Query Workflow" />
+        </div>
+        <div class="form-field">
+          <label>Workflow Code</label>
+          <input type="text" [(ngModel)]="workflowFormCode" placeholder="e.g. query_workflow" autocomplete="off" />
+          <p class="field-hint">Lowercase letters, digits, underscores only (optional).</p>
+        </div>
+        <div class="form-field">
+          <label>Description</label>
+          <input type="text" [(ngModel)]="workflowFormDescription" placeholder="What does this workflow do?" />
+        </div>
+        <div class="form-field">
+          <label>Type</label>
+          <select [(ngModel)]="workflowFormType" class="form-select">
+            <option value="multi">Multi-Agent (orchestrator + specialists)</option>
+            <option value="single">Single Agent</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Orchestrator Agent</label>
+          <select [(ngModel)]="workflowFormOrchestrator" class="form-select">
+            <option value="">- None -</option>
+            <option *ngFor="let a of agents()" [ngValue]="a.name">{{ a.name }}</option>
+          </select>
+        </div>
+        <div class="form-field" *ngIf="workflowFormType === 'multi'">
+          <label>Specialist Agents</label>
+          <div class="specialist-multiselect" (click)="$event.stopPropagation()">
+            <div class="mcp-chips-input" [class.open]="workflowSpecialistDropdownOpen" (click)="workflowSpecialistDropdownOpen = !workflowSpecialistDropdownOpen">
+              <span class="mcp-chip" *ngFor="let s of workflowSelectedSpecialistList">
+                {{ s }}
+                <button type="button" class="chip-remove" (click)="removeSpecialistAgent(s); $event.stopPropagation()">Ã—</button>
+              </span>
+              <input type="text" class="mcp-filter-input" [(ngModel)]="workflowSpecialistFilter"
+                [placeholder]="workflowSelectedSpecialistList.length === 0 ? 'Select specialist agents...' : ''"
+                (focus)="workflowSpecialistDropdownOpen = true"
+                (click)="workflowSpecialistDropdownOpen = true; $event.stopPropagation()"
+                autocomplete="off" />
+            </div>
+            <div class="mcp-dropdown" *ngIf="workflowSpecialistDropdownOpen">
+              <label class="mcp-option" *ngFor="let name of filteredSpecialistAgentNames"
+                (mousedown)="toggleSpecialistAgent(name); $event.preventDefault()">
+                <span class="mcp-check" [class.checked]="isSpecialistSelected(name)">
+                  <span class="material-icons" *ngIf="isSpecialistSelected(name)">check</span>
+                </span>
+                {{ name }}
+              </label>
+              <div class="mcp-no-opts" *ngIf="filteredSpecialistAgentNames.length === 0">No agents match</div>
+            </div>
+          </div>
+        </div>
+        <div class="form-error" *ngIf="workflowFormError()">
+          <span class="material-icons">error_outline</span> {{ workflowFormError() }}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeWorkflowModal()">Cancel</button>
+        <button class="btn-save" (click)="saveWorkflowModal()" [disabled]="savingWorkflow()">
+          {{ savingWorkflow() ? 'Saving...' : (workflowModalMode() === 'add' ? 'Add Workflow' : 'Save Changes') }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!--  Code editor modal  -->
+  <div class="editor-overlay" *ngIf="showCodeEditor()" (click)="closeCodeEditor()">
+    <div class="editor-modal" (click)="$event.stopPropagation()">
+      <div class="editor-header">
+        <div class="editor-title">
+          <span class="material-icons">code</span>
+          <span>{{ codeEditorServer()?.display_name }}</span>
+          <span class="editor-filename">/ server.py</span>
+        </div>
+        <button class="modal-close" (click)="closeCodeEditor()"><span class="material-icons">close</span></button>
+      </div>
+      <div class="editor-body">
+        <div class="editor-loading-overlay" *ngIf="sourceLoading()">
+          <span class="material-icons spin">sync</span> Loading source...
+        </div>
+        <ngx-monaco-editor *ngIf="!sourceLoading() && !sourceError()" class="monaco-editor" [options]="editorOptions"
+          [(ngModel)]="sourceCode" (onInit)="onEditorInit($event)">
+        </ngx-monaco-editor>
+      </div>
+      <div class="editor-footer">
+        <span class="editor-hint">
+          <span class="material-icons">info_outline</span>
+          Changes take effect after backend restart.
+        </span>
+        <div class="editor-footer-actions">
+          <div class="source-error" *ngIf="sourceError()">
+            <span class="material-icons">error_outline</span> {{ sourceError() }}
+          </div>
+          <button class="btn-cancel" (click)="closeCodeEditor()">Cancel</button>
+          <button class="btn-save" (click)="saveSource()" [disabled]="sourceSaving() || sourceLoading()">
+            {{ sourceSaving() ? 'Saving...' : 'Save & Close' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

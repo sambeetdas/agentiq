@@ -1,0 +1,356 @@
+<div class="ta-page">
+
+  <!-- ── Header ── -->
+  <div class="ta-header">
+    <div class="ta-header-left">
+      <div class="ta-header-icon">
+        <span class="material-icons">analytics</span>
+      </div>
+      <div>
+        <h2 class="ta-title">Token Analyzer</h2>
+        <p class="ta-sub">Per-invocation token consumption and cost breakdown — admin view</p>
+      </div>
+    </div>
+    <div class="ta-total-chip" *ngIf="invTotal() > 0 && activeTab() === 'invocations'">
+      {{ invTotal() }} invocations
+    </div>
+  </div>
+
+  <!-- ── Tab bar ── -->
+  <div class="ta-tabs">
+    <button class="ta-tab" [class.active]="activeTab() === 'invocations'" (click)="setTab('invocations')">
+      <span class="material-icons">list_alt</span> Invocations
+    </button>
+    <button class="ta-tab" [class.active]="activeTab() === 'feature'" (click)="setTab('feature')">
+      <span class="material-icons">auto_awesome</span> By Feature
+    </button>
+    <button class="ta-tab" [class.active]="activeTab() === 'agent'" (click)="setTab('agent')">
+      <span class="material-icons">smart_toy</span> By Agent
+    </button>
+    <button class="ta-tab" [class.active]="activeTab() === 'workflow'" (click)="setTab('workflow')">
+      <span class="material-icons">account_tree</span> By Workflow
+    </button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- INVOCATIONS TAB                                                        -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <ng-container *ngIf="activeTab() === 'invocations'">
+
+    <!-- Filters -->
+    <div class="filter-bar">
+      <!-- Correlation ID search — primary search field -->
+      <div class="filter-corr-id">
+        <span class="material-icons fi-icon corr-icon">link</span>
+        <input type="text" [(ngModel)]="filterCorrelationId"
+               placeholder="Search by Correlation ID (full or partial)…"
+               (keydown.enter)="applyFilters()"
+               class="corr-input" autocomplete="off" />
+        <span class="corr-hint" *ngIf="filterCorrelationId">
+          — shows entire feature / workflow / agent chain
+        </span>
+      </div>
+      <div class="filter-row-2">
+        <div class="filter-search">
+          <span class="material-icons fi-icon">search</span>
+          <input type="text" [(ngModel)]="filterSearch" placeholder="Search queries…"
+                 (keydown.enter)="applyFilters()" />
+        </div>
+        <select [(ngModel)]="filterStatus" class="fi-select">
+          <option value="All">All statuses</option>
+          <option value="success">Success</option>
+          <option value="error">Error</option>
+        </select>
+        <input type="text" [(ngModel)]="filterAgentName" class="fi-input" placeholder="Agent name…" />
+        <input type="date" [(ngModel)]="filterDateFrom" class="fi-date" />
+        <input type="date" [(ngModel)]="filterDateTo" class="fi-date" />
+        <button class="btn-filter-apply" (click)="applyFilters()">
+          <span class="material-icons">filter_alt</span> Apply
+        </button>
+        <button class="btn-filter-clear" (click)="clearFilters()">
+          <span class="material-icons">clear</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading / Error / Empty -->
+    <div class="state-row" *ngIf="invLoading()">
+      <span class="material-icons spin">sync</span> Loading invocations…
+    </div>
+    <div class="state-row error" *ngIf="!invLoading() && invError()">
+      <span class="material-icons">error_outline</span> {{ invError() }}
+    </div>
+    <div class="state-row muted" *ngIf="!invLoading() && !invError() && invocations().length === 0">
+      <span class="material-icons">inbox</span> No invocations found.
+    </div>
+
+    <!-- Invocations table -->
+    <div class="ta-table-wrap" *ngIf="!invLoading() && invocations().length > 0">
+      <table class="ta-table">
+        <thead>
+          <tr>
+            <th>Correlation ID</th>
+            <th>Feature</th>
+            <th>Agent / Workflow</th>
+            <th>Date &amp; Time</th>
+            <th class="num-cell">In Tokens</th>
+            <th class="num-cell">Out Tokens</th>
+            <th class="num-cell">Total</th>
+            <th class="cost-cell">Est. Cost</th>
+            <th class="num-cell">Duration</th>
+            <th class="num-cell">Steps</th>
+            <th>Status</th>
+            <th>Log</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let inv of invocations()" class="inv-row">
+            <td class="corr-id-cell">
+              <span class="corr-id-short" [title]="inv.correlation_id">{{ shortId(inv.correlation_id) }}</span>
+              <button class="btn-copy" [class.copied]="copiedId() === inv.correlation_id"
+                      (click)="copyCorrelationId(inv.correlation_id)" title="Copy full ID">
+                <span class="material-icons">{{ copiedId() === inv.correlation_id ? 'check' : 'content_copy' }}</span>
+              </button>
+            </td>
+            <td>
+              <span class="feature-pill" *ngIf="inv.feature_name; else noFeature">{{ inv.feature_name }}</span>
+              <ng-template #noFeature><span class="text-muted">—</span></ng-template>
+            </td>
+            <td>
+              <span class="agent-name" *ngIf="inv.workflow_name">
+                <span class="material-icons agent-icon" style="color:#1B4F8A">account_tree</span>
+                {{ inv.workflow_name }}
+              </span>
+              <span class="agent-name" *ngIf="!inv.workflow_name && inv.agent_name">
+                <span class="material-icons agent-icon" style="color:#7C3AED">smart_toy</span>
+                {{ agentLabel(inv.agent_name) }}
+              </span>
+              <span class="text-muted" *ngIf="!inv.workflow_name && !inv.agent_name">—</span>
+            </td>
+            <td class="date-cell">{{ inv.created_at | date:'dd/MM/yy HH:mm:ss' }}</td>
+            <td class="num-cell">
+              <span *ngIf="inv.prompt_tokens != null; else dash">{{ formatTokens(inv.prompt_tokens) }}</span>
+              <ng-template #dash><span class="text-muted">—</span></ng-template>
+            </td>
+            <td class="num-cell">
+              <span *ngIf="inv.candidates_tokens != null; else dash2">{{ formatTokens(inv.candidates_tokens) }}</span>
+              <ng-template #dash2><span class="text-muted">—</span></ng-template>
+            </td>
+            <td class="num-cell token-total">
+              <span *ngIf="inv.total_tokens != null">{{ formatTokens(inv.total_tokens) }}</span>
+              <span class="text-muted" *ngIf="inv.total_tokens == null">—</span>
+            </td>
+            <td class="cost-cell" [class.cost-alert]="isCostAlert(inv, invAlertCutoff())">{{ estimateCost(inv) }}</td>
+            <td class="num-cell">{{ formatMs(inv.processing_time_ms) }}</td>
+            <td class="num-cell">
+              <span class="steps-badge">{{ inv.step_count }}</span>
+            </td>
+            <td>
+              <span class="badge" [class.badge-success]="inv.status === 'success'"
+                                  [class.badge-error]="inv.status === 'error'">
+                <span class="material-icons">{{ inv.status === 'success' ? 'check' : 'error' }}</span>
+                {{ inv.status | titlecase }}
+              </span>
+            </td>
+            <td>
+              <button class="btn-log" (click)="openLog(inv.correlation_id)" title="View flow log">
+                <span class="material-icons">timeline</span>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="ta-pagination" *ngIf="invTotalPages() > 1">
+      <button class="page-btn" (click)="goToPage(invPage() - 1)" [disabled]="invPage() === 1">← Prev</button>
+      <button *ngFor="let p of pages" class="page-btn" [class.active]="p === invPage()" (click)="goToPage(p)">{{ p }}</button>
+      <button class="page-btn" (click)="goToPage(invPage() + 1)" [disabled]="invPage() === invTotalPages()">Next →</button>
+    </div>
+
+  </ng-container>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- SUMMARY TABS (By Feature / Agent / Workflow)                           -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <ng-container *ngIf="activeTab() !== 'invocations'">
+
+    <div class="state-row" *ngIf="summaryLoading()">
+      <span class="material-icons spin">sync</span> Loading summary…
+    </div>
+    <div class="state-row muted" *ngIf="!summaryLoading() && summaryItems().length === 0">
+      <span class="material-icons">inbox</span> No data yet. Run queries to populate.
+    </div>
+
+    <div class="ta-table-wrap" *ngIf="!summaryLoading() && summaryItems().length > 0">
+      <table class="ta-table">
+        <thead>
+          <tr>
+            <th>{{ summaryTabLabel }}</th>
+            <th>Type</th>
+            <th class="num-cell">Queries</th>
+            <th class="num-cell">Input Tokens</th>
+            <th class="num-cell">Output Tokens</th>
+            <th class="num-cell">Total Tokens</th>
+            <th class="cost-cell">Est. Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of summaryItems()" class="inv-row">
+            <td>
+              <span class="summary-icon">
+                <span class="material-icons" style="font-size:15px">{{ summaryGroupIcon(item.group_type) }}</span>
+              </span>
+              {{ item.group_label }}
+            </td>
+            <td><span class="type-pill">{{ item.group_type }}</span></td>
+            <td class="num-cell">{{ item.query_count | number }}</td>
+            <td class="num-cell">{{ formatTokens(item.prompt_tokens) }}</td>
+            <td class="num-cell">{{ formatTokens(item.candidates_tokens) }}</td>
+            <td class="num-cell token-total">{{ formatTokens(item.total_tokens) }}</td>
+            <td class="cost-cell" [class.cost-alert]="isCostAlert(item, summaryAlertCutoff())">{{ estimateCost(item) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </ng-container>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- FLOW LOG MODAL                                                             -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" *ngIf="showLogModal()" (click)="closeLog()">
+  <div class="log-modal" (click)="$event.stopPropagation()">
+
+    <div class="log-modal-header">
+      <div class="log-modal-title">
+        <span class="material-icons">timeline</span>
+        <span>Flow Log</span>
+        <span class="log-corr-id" *ngIf="logDetail()">{{ logDetail()!.correlation_id }}</span>
+      </div>
+      <button class="modal-close" (click)="closeLog()"><span class="material-icons">close</span></button>
+    </div>
+
+    <!-- Loading -->
+    <div class="log-modal-loading" *ngIf="logLoading()">
+      <span class="material-icons spin">sync</span> Loading log…
+    </div>
+
+    <ng-container *ngIf="!logLoading() && logDetail() as detail">
+
+      <!-- Chain breadcrumb: Feature → Workflow/Agent chain -->
+      <div class="log-chain-breadcrumb">
+        <span class="chain-node chain-feature" *ngIf="detail.feature_name">
+          <span class="material-icons">auto_awesome</span> {{ detail.feature_name }}
+        </span>
+        <span class="chain-arrow" *ngIf="detail.feature_name">›</span>
+        <span class="chain-node chain-agent">
+          <span class="material-icons">smart_toy</span> {{ agentLabel(detail.agent_name) }}
+        </span>
+        <span class="chain-arrow">›</span>
+        <span class="chain-node chain-steps">
+          <span class="material-icons">format_list_numbered</span>
+          {{ detail.logs.length }} steps
+        </span>
+        <!-- Unique agents in the chain (for multi-agent workflows) -->
+        <ng-container *ngIf="uniqueAgents(detail.logs).length > 1">
+          <span class="chain-arrow">·</span>
+          <span class="chain-multi-agents">
+            <span class="material-icons">hub</span>
+            Multi-agent:
+            <span class="chain-agent-pill" *ngFor="let a of uniqueAgents(detail.logs)">
+              {{ agentLabel(a) }}
+            </span>
+          </span>
+        </ng-container>
+      </div>
+
+      <!-- Invocation meta -->
+      <div class="log-meta-row">
+        <div class="log-meta-item">
+          <span class="log-meta-key">Correlation ID</span>
+          <span class="log-meta-val mono">{{ detail.correlation_id }}</span>
+        </div>
+        <div class="log-meta-item">
+          <span class="log-meta-key">Feature</span>
+          <span class="log-meta-val">{{ detail.feature_name || '—' }}</span>
+        </div>
+        <div class="log-meta-item">
+          <span class="log-meta-key">Agent</span>
+          <span class="log-meta-val">{{ agentLabel(detail.agent_name) }}</span>
+        </div>
+        <div class="log-meta-item">
+          <span class="log-meta-key">Status</span>
+          <span class="log-meta-val">
+            <span class="badge" [class.badge-success]="detail.status==='success'" [class.badge-error]="detail.status==='error'">
+              {{ detail.status | titlecase }}
+            </span>
+          </span>
+        </div>
+        <div class="log-meta-item">
+          <span class="log-meta-key">In / Out / Total</span>
+          <span class="log-meta-val token-meta">
+            <span class="tk-in">{{ formatTokens(detail.prompt_tokens) }}</span> /
+            <span class="tk-out">{{ formatTokens(detail.candidates_tokens) }}</span> /
+            <span class="tk-total">{{ formatTokens(detail.total_tokens) }}</span>
+          </span>
+        </div>
+        <div class="log-meta-item">
+          <span class="log-meta-key">Est. Cost</span>
+          <span class="log-meta-val cost-val" [class.cost-alert]="isCostAlert(detail, invAlertCutoff())">{{ estimateCost(detail) }}</span>
+        </div>
+        <div class="log-meta-item">
+          <span class="log-meta-key">Duration</span>
+          <span class="log-meta-val">{{ formatMs(detail.processing_time_ms) }}</span>
+        </div>
+      </div>
+
+      <!-- Step chain -->
+      <div class="log-chain">
+        <div class="log-step" *ngFor="let step of detail.logs"
+             [class.step-error]="step.status === 'error'"
+             [class.step-expanded]="expandedLogId() === step.id">
+
+          <div class="step-connector" *ngIf="step.step_order > 0"></div>
+
+          <div class="step-row" (click)="toggleLogStep(step.id)">
+            <div class="step-num">{{ step.step_order + 1 }}</div>
+            <div class="step-type-dot" [class]="'dot-' + step.step_type">
+              <span class="material-icons">{{ stepIcon(step.step_type) }}</span>
+            </div>
+            <div class="step-info">
+              <span class="step-type-label">{{ stepLabel(step.step_type) }}</span>
+              <span class="step-name" *ngIf="step.step_name">{{ step.step_name }}</span>
+              <span class="step-agent" *ngIf="step.agent_name">{{ agentLabel(step.agent_name) }}</span>
+            </div>
+            <div class="step-right">
+              <span class="step-duration" *ngIf="step.duration_ms != null">{{ formatMs(step.duration_ms) }}</span>
+              <span class="step-status-icon">
+                <span class="material-icons" [class.ok]="step.status==='success'" [class.err]="step.status==='error'">
+                  {{ step.status === 'success' ? 'check_circle' : 'error' }}
+                </span>
+              </span>
+              <span class="material-icons expand-chevron" [class.open]="expandedLogId() === step.id">expand_more</span>
+            </div>
+          </div>
+
+          <!-- Expanded input/output -->
+          <div class="step-detail" *ngIf="expandedLogId() === step.id">
+            <div class="step-io" *ngIf="step.input_text">
+              <p class="io-label">Input</p>
+              <pre class="io-text">{{ step.input_text }}</pre>
+            </div>
+            <div class="step-io" *ngIf="step.output_text">
+              <p class="io-label">Output</p>
+              <pre class="io-text">{{ step.output_text }}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+  </div>
+</div>

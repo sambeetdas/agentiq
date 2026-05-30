@@ -1,0 +1,21 @@
+<div class="filter-panel">
+  <div class="field">
+    <label>Date Range</label>
+    <div class="date-row">
+      <input type="date" [(ngModel)]="filter.date_from" placeholder="From" />
+      <input type="date" [(ngModel)]="filter.date_to"   placeholder="To"   />
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Status</label>
+    <select [(ngModel)]="filter.status">
+      <option *ngFor="let s of statusOptions" [value]="s">{{ s === 'All' ? 'All' : (s | titlecase) }}</option>
+    </select>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-ghost" (click)="onCancel()">Cancel</button>
+    <button class="btn btn-primary" (click)="onApply()">Apply Filters</button>
+  </div>
+</div>

@@ -1,0 +1,56 @@
+<div class="login-bg">
+  <div class="login-card">
+
+    <!-- Logo -->
+    <div class="logo-area">
+      <div class="icon-wrap">
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+          <circle cx="24" cy="24" r="24" fill="#1B4F8A"/>
+          <path d="M14 24l7 7 13-13" stroke="#fff" stroke-width="3"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="brand">
+        <span class="app-name">AgentIQ</span>
+      </div>
+    </div>
+
+    <h1 class="heading">Welcome to AgentIQ</h1>
+    <p class="subtext">Securely sign in to your organisation's intelligent agent</p>
+
+    <form (ngSubmit)="onSubmit()" #loginForm="ngForm" class="form">
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input id="email" type="email" [(ngModel)]="email" name="email"
+               placeholder="Enter your email" autocomplete="email" />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="password-wrap">
+          <input id="password" [type]="showPassword ? 'text' : 'password'"
+                 [(ngModel)]="password" name="password"
+                 placeholder="Enter your password" autocomplete="current-password" />
+          <button type="button" class="toggle-pw" (click)="showPassword = !showPassword">
+            <span class="material-icons">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <p *ngIf="error" class="error-msg">{{ error }}</p>
+
+      <button type="submit" class="btn btn-primary sign-in" [disabled]="loading">
+        <span *ngIf="loading" class="spinner"></span>
+        {{ loading ? 'Signing in…' : 'Sign In' }}
+      </button>
+    </form>
+
+    <div class="demo-hint">
+      <span class="demo-label">Demo account</span>
+      <span class="demo-creds">admin&#64;gmail.com / Admin&#64;123</span>
+      <button type="button" class="demo-fill" (click)="fillDemo()">Use</button>
+    </div>
+
+    <p class="footer-note">© 2026 AgentIQ. All rights reserved.</p>
+  </div>
+</div>

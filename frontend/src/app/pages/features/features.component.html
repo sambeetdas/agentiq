@@ -1,0 +1,521 @@
+<div class="features-page">
+
+  <!-- Loading -->
+  <div class="state-wrap" *ngIf="loading()">
+    <span class="material-icons spin">sync</span>
+    <span>Loading features…</span>
+  </div>
+
+  <!-- Error -->
+  <div class="state-wrap error" *ngIf="!loading() && error()">
+    <span class="material-icons">error_outline</span>
+    <span>{{ error() }}</span>
+  </div>
+
+  <ng-container *ngIf="!loading()">
+    <div class="features-layout">
+
+      <!-- ── Feature sidebar ── -->
+      <div class="feature-sidebar">
+        <div class="sidebar-header">
+          <h4 class="sidebar-title">AI Features</h4>
+          <button class="btn-add-feature" title="Add Feature" (click)="openAddModal()">
+            <span class="material-icons">add</span>
+          </button>
+        </div>
+
+        <div class="feature-list">
+          <div class="feature-item"
+               *ngFor="let f of sortedFeatures"
+               [class.active]="selectedFeature()?.id === f.id"
+               (click)="selectFeature(f)">
+            <div class="feature-item-icon" [style.background]="f.color + '22'">
+              <span class="material-icons" [style.color]="f.color">{{ f.icon }}</span>
+            </div>
+            <div class="feature-item-body">
+              <div class="feature-item-name">
+                {{ f.name }}
+                <span class="system-badge" *ngIf="isSystem(f)">
+                  <span class="material-icons">lock</span>System
+                </span>
+              </div>
+              <div class="feature-item-sub">{{ featureTypeBadge(f) }}</div>
+            </div>
+            <div class="feature-item-dot" [style.background]="f.color" *ngIf="f.is_active"></div>
+          </div>
+        </div>
+
+        <div class="empty-feature-list" *ngIf="features().length === 0">
+          <span class="material-icons">auto_awesome</span>
+          <p>No features yet. Create one to get started.</p>
+          <button class="btn-create-first" (click)="openAddModal()">
+            <span class="material-icons">add</span> Create Feature
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Feature workspace ── -->
+      <div class="feature-workspace" *ngIf="selectedFeature() as feature">
+
+        <!-- Workspace header -->
+        <div class="workspace-header">
+          <div class="workspace-feature-icon" [style.background]="feature.color + '22'">
+            <span class="material-icons" [style.color]="feature.color">{{ feature.icon }}</span>
+          </div>
+          <div class="workspace-title-group">
+            <h3 class="workspace-title">{{ feature.name }}</h3>
+            <p class="workspace-sub">{{ feature.description || 'No description' }}</p>
+          </div>
+          <span class="feature-type-badge">
+            <span class="material-icons">{{ feature.feature_type === 'workflow' ? 'account_tree' : 'smart_toy' }}</span>
+            {{ featureTypeBadge(feature) }}
+          </span>
+          <span class="system-lock-badge" *ngIf="isSystem(feature)">
+            <span class="material-icons">lock</span> System
+          </span>
+          <div class="workspace-actions">
+            <button class="btn-icon-sm" title="View details" (click)="openViewModal(feature)">
+              <span class="material-icons">visibility</span>
+            </button>
+            <button class="btn-icon-sm" title="Edit feature" (click)="openEditModal(feature)"
+                    *ngIf="!isSystem(feature)">
+              <span class="material-icons">edit</span>
+            </button>
+            <button class="btn-icon-sm danger" title="Delete feature"
+                    *ngIf="feature.is_deletable"
+                    (click)="requestDelete(feature.id)">
+              <span class="material-icons">delete_outline</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab bar -->
+        <div class="workspace-tabs">
+          <button class="ws-tab" [class.active]="activeTab() === 'query'" (click)="setTab('query')">
+            <span class="material-icons">chat</span> Query
+          </button>
+          <button class="ws-tab" [class.active]="activeTab() === 'history'" (click)="setTab('history')">
+            <span class="material-icons">history</span> History
+            <span class="tab-badge" *ngIf="historyTotal() > 0">{{ historyTotal() }}</span>
+          </button>
+          <button class="ws-tab" [class.active]="activeTab() === 'api'" (click)="setTab('api')">
+            <span class="material-icons">api</span> API Access
+          </button>
+
+          <div class="tab-spacer"></div>
+
+          <!-- Session info (query tab) -->
+          <ng-container *ngIf="activeTab() === 'query'">
+            <span class="session-chip" *ngIf="currentSessionId">
+              <span class="material-icons">forum</span> Session active
+            </span>
+            <button class="btn-sm-outline" (click)="newSession()" *ngIf="currentSessionId">
+              <span class="material-icons">add</span> New Session
+            </button>
+          </ng-container>
+        </div>
+
+        <!-- Query tab content -->
+        <div class="workspace-content" *ngIf="activeTab() === 'query'">
+          <app-query-box
+            [loading]="queryLoading()"
+            [result]="queryResult()"
+            [error]="queryError()"
+            (querySubmit)="onQuerySubmit($event)" />
+        </div>
+
+        <!-- History tab content -->
+        <div class="workspace-content history-content" *ngIf="activeTab() === 'history'">
+          <div class="history-toolbar">
+            <div class="search-wrap">
+              <span class="material-icons search-icon">search</span>
+              <input type="text" placeholder="Search queries…"
+                     [value]="searchQuery()"
+                     (input)="onSearch($any($event.target).value)" />
+            </div>
+            <div class="filter-wrap">
+              <button class="btn-sm-outline" (click)="showFilter.set(!showFilter())">
+                <span class="material-icons">filter_list</span> Filter
+              </button>
+              <div class="filter-dropdown" *ngIf="showFilter()">
+                <app-filter-panel
+                  (apply)="onFilterApply($event)"
+                  (cancel)="showFilter.set(false)" />
+              </div>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <app-query-history
+              [records]="records()"
+              [loading]="historyLoading()"
+              [currentPage]="historyPage()"
+              [totalPages]="historyTotalPages()"
+              (pageChange)="onPageChange($event)"
+              (delete)="onDeleteRecord($event)"
+              (rerun)="onRerun($event)" />
+          </div>
+        </div>
+        <!-- API Access tab content -->
+        <div class="workspace-content api-content" *ngIf="activeTab() === 'api'">
+
+          <!-- Token card -->
+          <div class="api-card">
+            <div class="api-card-header">
+              <span class="material-icons api-card-icon">key</span>
+              <div>
+                <div class="api-card-title">Your API Token</div>
+                <div class="api-card-sub">Use this token to authenticate external API calls</div>
+              </div>
+              <button class="btn-generate"
+                      (click)="generateToken()"
+                      [disabled]="generatingToken()">
+                <span class="material-icons">{{ generatingToken() ? 'sync' : 'refresh' }}</span>
+                {{ apiToken() ? 'Regenerate' : 'Generate Token' }}
+              </button>
+            </div>
+
+            <!-- No token yet -->
+            <div class="token-empty" *ngIf="apiTokenLoaded() && !apiToken()">
+              <span class="material-icons">lock_outline</span>
+              <p>No API token yet. Click <strong>Generate Token</strong> to create one.</p>
+            </div>
+
+            <!-- Token display -->
+            <div class="token-row" *ngIf="apiToken() as tok">
+              <div class="token-box">
+                <code class="token-value">{{ tokenDisplayValue(tok) }}</code>
+                <button class="btn-token-icon"
+                        *ngIf="tokenIsNew(tok)"
+                        (click)="apiTokenVisible.set(!apiTokenVisible())"
+                        [title]="apiTokenVisible() ? 'Hide token' : 'Show token'">
+                  <span class="material-icons">{{ apiTokenVisible() ? 'visibility_off' : 'visibility' }}</span>
+                </button>
+                <button class="btn-token-icon"
+                        *ngIf="tokenIsNew(tok)"
+                        (click)="copyText(tok.token, 'token')"
+                        title="Copy token">
+                  <span class="material-icons">{{ copiedField() === 'token' ? 'check' : 'content_copy' }}</span>
+                </button>
+              </div>
+              <div class="token-meta">
+                <span class="material-icons">schedule</span>
+                Generated {{ tok.created_at | date:'MMM d, y, h:mm a' }}
+                <span class="token-new-badge" *ngIf="tokenIsNew(tok)">
+                  <span class="material-icons">new_releases</span> Copy now — shown once only
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Token API Reference -->
+          <div class="api-card">
+            <div class="api-card-header">
+              <span class="material-icons api-card-icon api-icon-green">token</span>
+              <div>
+                <div class="api-card-title">Token Management API</div>
+                <div class="api-card-sub">Generate or retrieve your API token programmatically</div>
+              </div>
+            </div>
+
+            <!-- GET token -->
+            <div class="api-section">
+              <div class="api-section-label">
+                <span class="http-method http-get">GET</span>
+                Check Token Status
+              </div>
+              <div class="api-code-row">
+                <code class="api-code">{{ tokenStatusUrl }}</code>
+                <button class="btn-copy" (click)="copyText(tokenStatusUrl, 'token-status-url')">
+                  <span class="material-icons">{{ copiedField() === 'token-status-url' ? 'check' : 'content_copy' }}</span>
+                  {{ copiedField() === 'token-status-url' ? 'Copied!' : 'Copy' }}
+                </button>
+              </div>
+              <div class="api-code-block-wrap">
+                <pre class="api-code-block">{{ getTokenExample }}</pre>
+                <button class="btn-copy-block" (click)="copyText(getTokenExample, 'get-token')">
+                  <span class="material-icons">{{ copiedField() === 'get-token' ? 'check' : 'content_copy' }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- POST generate token -->
+            <div class="api-section">
+              <div class="api-section-label">
+                <span class="http-method">POST</span>
+                Generate / Regenerate Token
+              </div>
+              <div class="api-code-row">
+                <code class="api-code">{{ tokenGenerateUrl }}</code>
+                <button class="btn-copy" (click)="copyText(tokenGenerateUrl, 'token-gen-url')">
+                  <span class="material-icons">{{ copiedField() === 'token-gen-url' ? 'check' : 'content_copy' }}</span>
+                  {{ copiedField() === 'token-gen-url' ? 'Copied!' : 'Copy' }}
+                </button>
+              </div>
+              <div class="api-code-block-wrap">
+                <pre class="api-code-block">{{ generateTokenExample }}</pre>
+                <button class="btn-copy-block" (click)="copyText(generateTokenExample, 'gen-token')">
+                  <span class="material-icons">{{ copiedField() === 'gen-token' ? 'check' : 'content_copy' }}</span>
+                </button>
+              </div>
+              <p class="api-note">
+                <span class="material-icons">info</span>
+                The full token is returned <strong>once only</strong>. Store it securely — subsequent GET calls return <code>__exists__</code> as a placeholder.
+              </p>
+            </div>
+          </div>
+
+          <!-- API Reference -->
+          <div class="api-card" *ngIf="selectedFeature() as feature">
+            <div class="api-card-header">
+              <span class="material-icons api-card-icon api-icon-blue">api</span>
+              <div>
+                <div class="api-card-title">API Reference</div>
+                <div class="api-card-sub">{{ feature.name }} — code: <strong>{{ feature.feature_code ?? '—' }}</strong></div>
+              </div>
+            </div>
+
+            <!-- Endpoint -->
+            <div class="api-section">
+              <div class="api-section-label">
+                <span class="http-method">POST</span>
+                Endpoint
+              </div>
+              <div class="api-code-row">
+                <code class="api-code">{{ apiEndpointUrl }}</code>
+                <button class="btn-copy" (click)="copyText(apiEndpointUrl, 'endpoint')">
+                  <span class="material-icons">{{ copiedField() === 'endpoint' ? 'check' : 'content_copy' }}</span>
+                  {{ copiedField() === 'endpoint' ? 'Copied!' : 'Copy' }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Auth header -->
+            <div class="api-section">
+              <div class="api-section-label">Authentication Header</div>
+              <div class="api-code-block-wrap">
+                <pre class="api-code-block">Authorization: Bearer YOUR_API_TOKEN
+Content-Type: application/json</pre>
+                <button class="btn-copy-block"
+                        (click)="copyText('Authorization: Bearer YOUR_API_TOKEN\nContent-Type: application/json', 'headers')">
+                  <span class="material-icons">{{ copiedField() === 'headers' ? 'check' : 'content_copy' }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Request body -->
+            <div class="api-section">
+              <div class="api-section-label">Request Body</div>
+              <div class="api-code-block-wrap">
+                <pre class="api-code-block">{{ requestBodyExample(feature) }}</pre>
+                <button class="btn-copy-block"
+                        (click)="copyText(requestBodyExample(feature), 'body')">
+                  <span class="material-icons">{{ copiedField() === 'body' ? 'check' : 'content_copy' }}</span>
+                </button>
+              </div>
+              <div class="api-fields-table">
+                <div class="api-field-row">
+                  <code class="api-field-name">feature_code</code>
+                  <span class="api-field-type req">string · required</span>
+                  <span class="api-field-desc">Unique code of the feature to invoke. For this feature: <strong>{{ feature.feature_code ?? '—' }}</strong></span>
+                </div>
+                <div class="api-field-row">
+                  <code class="api-field-name">user_input</code>
+                  <span class="api-field-type req">string · required</span>
+                  <span class="api-field-desc">The natural language query to send to the agent</span>
+                </div>
+                <div class="api-field-row">
+                  <code class="api-field-name">session_id</code>
+                  <span class="api-field-type">string · optional</span>
+                  <span class="api-field-desc">Reuse an existing session UUID for multi-turn conversation continuity</span>
+                </div>
+                <div class="api-field-row">
+                  <code class="api-field-name">user_id</code>
+                  <span class="api-field-type">string · optional</span>
+                  <span class="api-field-desc">Caller-provided identifier of the end-user (logged for auditing)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Response -->
+            <div class="api-section">
+              <div class="api-section-label">Example Response <span class="api-status-badge">200 OK</span></div>
+              <div class="api-code-block-wrap">
+                <pre class="api-code-block">{{ responseExample(feature) }}</pre>
+                <button class="btn-copy-block" (click)="copyText(responseExample(feature), 'response')">
+                  <span class="material-icons">{{ copiedField() === 'response' ? 'check' : 'content_copy' }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- curl example -->
+            <div class="api-section">
+              <div class="api-section-label">cURL Example</div>
+              <div class="api-code-block-wrap">
+                <pre class="api-code-block">{{ curlExample(feature) }}</pre>
+                <button class="btn-copy-block"
+                        (click)="copyText(curlExample(feature), 'curl')">
+                  <span class="material-icons">{{ copiedField() === 'curl' ? 'check' : 'content_copy' }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- No feature selected -->
+      <div class="feature-workspace workspace-placeholder" *ngIf="!selectedFeature() && features().length > 0">
+        <span class="material-icons">auto_awesome</span>
+        <p>Select a feature to get started</p>
+      </div>
+
+    </div>
+  </ng-container>
+
+  <!-- ══ Delete confirm ══ -->
+  <div class="confirm-backdrop" *ngIf="confirmingDelete() !== null" (click)="cancelDelete()">
+    <div class="confirm-dialog" (click)="$event.stopPropagation()">
+      <div class="confirm-icon"><span class="material-icons">delete_forever</span></div>
+      <h3 class="confirm-title">Delete Feature</h3>
+      <p class="confirm-body">Are you sure? This will remove the feature and its configuration. Query history will be preserved.</p>
+      <div class="confirm-actions">
+        <button class="btn-del-cancel" (click)="cancelDelete()">Cancel</button>
+        <button class="btn-del-confirm" (click)="confirmDeleteFeature(confirmingDelete()!)" [disabled]="deletingFeature()">
+          {{ deletingFeature() ? 'Deleting…' : 'Delete' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ Feature view modal ══ -->
+  <div class="modal-overlay" *ngIf="showViewModal() && viewingFeature() as vf" (click)="closeViewModal()">
+    <div class="modal-box view-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="view-modal-title-row">
+          <div class="view-modal-icon" [style.background]="vf.color + '22'">
+            <span class="material-icons" [style.color]="vf.color">{{ vf.icon }}</span>
+          </div>
+          <div>
+            <h4>{{ vf.name }}</h4>
+            <p class="view-modal-sub">{{ vf.description || 'No description' }}</p>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closeViewModal()"><span class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body view-modal-body">
+        <div class="view-row">
+          <span class="view-label">Classification</span>
+          <span class="view-value">
+            <span class="system-badge" *ngIf="isSystem(vf)"><span class="material-icons">lock</span>System</span>
+            <span class="user-badge" *ngIf="!isSystem(vf)"><span class="material-icons">person</span>User-defined</span>
+          </span>
+        </div>
+        <div class="view-row">
+          <span class="view-label">Feature Code</span>
+          <code class="view-code">{{ vf.feature_code || '—' }}</code>
+        </div>
+        <div class="view-row">
+          <span class="view-label">Powered by</span>
+          <span class="view-value">
+            <span class="material-icons view-type-icon">{{ vf.feature_type === 'workflow' ? 'account_tree' : 'smart_toy' }}</span>
+            {{ vf.feature_type === 'workflow' ? 'Workflow' : 'Agent' }}
+            <span class="view-type-name">{{ featureTypeBadge(vf) }}</span>
+          </span>
+        </div>
+        <div class="view-row" *ngIf="vf.feature_type === 'agent' && vf.agent_name">
+          <span class="view-label">Agent</span>
+          <span class="view-value">{{ vf.agent_name }}</span>
+        </div>
+        <div class="view-row" *ngIf="vf.feature_type === 'workflow' && vf.workflow_id">
+          <span class="view-label">Workflow</span>
+          <span class="view-value">{{ workflowName(vf.workflow_id) }}</span>
+        </div>
+        <div class="view-row">
+          <span class="view-label">Status</span>
+          <span class="view-status-badge" [class.active]="vf.is_active">
+            <span class="material-icons">{{ vf.is_active ? 'check_circle' : 'cancel' }}</span>
+            {{ vf.is_active ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+        <div class="view-row">
+          <span class="view-label">Sort Order</span>
+          <span class="view-value">{{ vf.sort_order }}</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeViewModal()">Close</button>
+        <button class="btn-save" (click)="closeViewModal(); openEditModal(vf)" *ngIf="!isSystem(vf)">
+          <span class="material-icons">edit</span> Edit
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ Feature add/edit modal ══ -->
+  <div class="modal-overlay" *ngIf="showFeatureModal()" (click)="closeModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h4>{{ featureModalMode() === 'add' ? 'Add AI Feature' : 'Edit Feature' }}</h4>
+        <button class="modal-close" (click)="closeModal()"><span class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-field">
+          <label>Name <span class="required">*</span></label>
+          <input type="text" [(ngModel)]="formName" (ngModelChange)="onFormNameChange()" placeholder="e.g. HR Query" />
+        </div>
+        <div class="form-field">
+          <label>Feature Code <span class="required">*</span></label>
+          <input type="text" [(ngModel)]="formFeatureCode" placeholder="e.g. hr_query" autocomplete="off" />
+          <p class="field-hint">Unique identifier used in API calls. Lowercase letters, digits, underscores only.</p>
+        </div>
+        <div class="form-field">
+          <label>Description</label>
+          <input type="text" [(ngModel)]="formDescription" placeholder="What does this feature do?" />
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label>Icon (Material icon name)</label>
+            <input type="text" [(ngModel)]="formIcon" placeholder="e.g. search" />
+          </div>
+          <div class="form-field narrow">
+            <label>Color</label>
+            <input type="color" [(ngModel)]="formColor" class="color-input" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Powered by</label>
+          <select [(ngModel)]="formFeatureType" class="form-select">
+            <option value="workflow">Workflow</option>
+            <option value="agent">Single Agent</option>
+          </select>
+        </div>
+        <div class="form-field" *ngIf="formFeatureType === 'workflow'">
+          <label>Workflow</label>
+          <select [(ngModel)]="formWorkflowId" class="form-select">
+            <option [ngValue]="null">— None —</option>
+            <option *ngFor="let wf of workflows()" [ngValue]="wf.id">{{ wf.name }}</option>
+          </select>
+        </div>
+        <div class="form-field" *ngIf="formFeatureType === 'agent'">
+          <label>Agent</label>
+          <select [(ngModel)]="formAgentName" class="form-select">
+            <option value="">— Select Agent —</option>
+            <option *ngFor="let a of agents()" [ngValue]="a.name">{{ a.name }}</option>
+          </select>
+        </div>
+        <div class="form-error" *ngIf="formError()">
+          <span class="material-icons">error_outline</span> {{ formError() }}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeModal()">Cancel</button>
+        <button class="btn-save" (click)="saveModal()" [disabled]="savingFeature()">
+          {{ savingFeature() ? 'Saving…' : (featureModalMode() === 'add' ? 'Add Feature' : 'Save Changes') }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

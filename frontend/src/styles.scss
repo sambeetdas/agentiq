@@ -1,0 +1,108 @@
+/* ── Global Reset & Variables ───────────────────────────────────────────── */
+:root {
+  --brand-red: #cc2131;
+  --sidebar-bg: #1e2b3c;
+  --sidebar-active: #2d3f56;
+  --sidebar-icon: #8fa3b8;
+  --sidebar-icon-active: #ffffff;
+  --primary: #1b4f8a;
+  --primary-hover: #153d6e;
+  --success-color: #16a34a;
+  --success-bg: #dcfce7;
+  --error-color: #ea580c;
+  --error-bg: #fff7ed;
+  --page-bg: #f5f6f8;
+  --card-bg: #ffffff;
+  --border: #e2e8f0;
+  --text-primary: #1e293b;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+  --radius: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  color: var(--text-primary);
+  background: var(--page-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background .15s, border-color .15s, color .15s;
+  white-space: nowrap;
+
+  &-primary {
+    background: var(--primary);
+    color: #fff;
+    &:hover { background: var(--primary-hover); }
+  }
+
+  &-outline {
+    background: transparent;
+    color: var(--text-primary);
+    border-color: var(--border);
+    &:hover { background: #f1f5f9; }
+  }
+
+  &-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+    border: none;
+    &:hover { background: #f1f5f9; color: var(--text-primary); }
+  }
+
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+/* ── Badges ─────────────────────────────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &-success { background: var(--success-bg); color: var(--success-color); }
+  &-error   { background: var(--error-bg);   color: var(--error-color);   }
+}
+
+/* ── Form inputs ────────────────────────────────────────────────────────── */
+input, select, textarea {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  outline: none;
+  transition: border-color .15s;
+  &:focus { border-color: var(--primary); }
+  &::placeholder { color: var(--text-muted); }
+}
+
+/* ── Material icon helper ───────────────────────────────────────────────── */
+.material-icons { font-size: 20px; line-height: 1; vertical-align: middle; }
+
+/* ── Scrollbar ──────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }

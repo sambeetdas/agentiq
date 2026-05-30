@@ -1,0 +1,29 @@
+<nav class="sidebar" [class.expanded]="expanded()">
+  <div class="nav-top">
+    <button *ngFor="let item of navItems()"
+            class="nav-item"
+            [class.active]="item.key === activeSection"
+            [title]="item.label"
+            (click)="navChange.emit(item.key)">
+      <span class="material-icons">{{ item.icon }}</span>
+      <span class="nav-label">{{ item.label }}</span>
+    </button>
+  </div>
+  <div class="nav-bottom">
+    <button *ngFor="let item of bottomItems"
+            class="nav-item"
+            [class.active]="item.key === activeSection"
+            [title]="item.label"
+            (click)="navChange.emit(item.key)">
+      <span class="material-icons">{{ item.icon }}</span>
+      <span class="nav-label">{{ item.label }}</span>
+    </button>
+    <div class="sidebar-divider"></div>
+    <button class="nav-item toggle-btn"
+            (click)="expanded.set(!expanded())"
+            [title]="expanded() ? 'Collapse menu' : 'Expand menu'">
+      <span class="material-icons">{{ expanded() ? 'chevron_left' : 'chevron_right' }}</span>
+      <span class="nav-label">Collapse</span>
+    </button>
+  </div>
+</nav>
