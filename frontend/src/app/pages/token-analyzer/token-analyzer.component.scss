@@ -388,4 +388,11 @@
   max-height: 180px; overflow-y: auto; margin: 0;
   background: #fff; border: 1px solid #e5e7eb; border-radius: 6px;
   padding: 8px 10px;
+
+  /* Rendered markdown output: drop the monospace/pre-wrap treatment */
+  &.markdown-body {
+    font-family: 'Inter', sans-serif;
+    white-space: normal;
+    max-height: 280px;
+  }
 }

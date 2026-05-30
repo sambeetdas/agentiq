@@ -345,7 +345,7 @@
             </div>
             <div class="step-io" *ngIf="step.output_text">
               <p class="io-label">Output</p>
-              <pre class="io-text">{{ step.output_text }}</pre>
+              <div class="io-text markdown-body" [innerHTML]="step.output_text | markdown"></div>
             </div>
           </div>
         </div>

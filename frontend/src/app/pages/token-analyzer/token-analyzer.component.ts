@@ -7,13 +7,14 @@ import {
   TokenAnalyzerInvocation, TokenAnalyzerInvocationDetail,
   TokenAnalyzerSummaryItem, AIFeature, InvocationLog,
 } from '../../models';
+import { MarkdownPipe } from '../../pipes/markdown.pipe';
 
 type AnalyzerTab = 'invocations' | 'feature' | 'agent' | 'workflow';
 
 @Component({
   selector: 'app-token-analyzer',
   standalone: true,
-  imports: [CommonModule, FormsModule, DecimalPipe],
+  imports: [CommonModule, FormsModule, DecimalPipe, MarkdownPipe],
   templateUrl: './token-analyzer.component.html',
   styleUrl: './token-analyzer.component.scss',
 })

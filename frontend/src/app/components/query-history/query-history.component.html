@@ -122,7 +122,7 @@
               <!-- Response -->
               <div class="detail-response" *ngIf="r.response">
                 <p class="detail-label">Response</p>
-                <p class="detail-text">{{ r.response }}</p>
+                <div class="detail-text markdown-body" [innerHTML]="r.response | markdown"></div>
               </div>
 
             </div>
